@@ -12,6 +12,7 @@ permissions:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
@@ -36,6 +37,7 @@ jobs:
           if-no-files-found: error
   release:
     needs: build
+    if: ${{ !cancelled() }}   # publish whatever was built, even if one computer had a problem
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
