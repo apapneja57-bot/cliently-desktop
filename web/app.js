@@ -79,8 +79,17 @@ const NAV = () => {
 };
 const label = p => { const t = T(); return ({home:'Home', today:'Today', inbox:'Inbox', deals:t.deals, customers:t.cust, orders:'Orders', products:t.items, billing:'Billing', campaigns:'Campaigns', website:'Website', reviews:'Reviews', apps:'Apps', pricing:'Plans & billing', automations:'Automations', reports:'Reports', team:'Team', settings:'Settings', security:'Security & privacy', myday:'My day'})[p === 'home' && typeof isOwner === 'function' && !isOwner() ? 'myday' : p] || (t.special && t.special.key === p ? t.special.label : p); };
 const navIcon = p => (T().special && T().special.key === p) ? T().special.icon : p === 'website' ? 'web' : p === 'reviews' ? 'star' : p;
+/* the greeting changes with the time of day */
+function greetNow() {
+  const d = new Date(), h = d.getHours();
+  const g = h < 5 ? ['Working late', 'moon', '#A5B4FC'] : h < 12 ? ['Good morning', 'sunrise', '#FBBF24'] : h < 17 ? ['Good afternoon', 'sun', '#FCD34D'] : h < 21 ? ['Good evening', 'sunset', '#FB923C'] : ['Working late', 'moon', '#A5B4FC'];
+  const who = ((AUTH && AUTH.name) || (S.profile && S.profile.owner) || '').trim().split(/\s+/)[0];
+  const day = d.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long'});
+  const ic = {sunrise:'<path d="M12 3v3M4.9 8.9l2.1 2.1M19.1 8.9 17 11M3 18h18M7 18a5 5 0 0 1 10 0"/>', sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', sunset:'<path d="M12 10V4M8 7l4 3 4-3M3 18h18M7 18a5 5 0 0 1 10 0"/>', moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'}[g[1]];
+  return `<span class="greet"><span class="gi" style="--gc:${g[2]}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg></span><b>${esc(g[0])}${who ? ', ' + esc(who) : ''}</b><span class="gd">· ${esc(day)}</span></span>`;
+}
 const SUBS = {
-  home:'Good morning · Sunday, 20 December', security:'Your login, devices and data', myday:'', today:'Your follow-ups, calls and to-dos in one list', inbox:'WhatsApp, Instagram and Gmail in one place',
+  home:'', security:'Your login, devices and data', myday:'', today:'Your follow-ups, calls and to-dos in one list', inbox:'WhatsApp, Instagram and Gmail in one place',
   deals:'Sorted by how likely each one is to say yes', customers:'Who comes back, how often, and who is slipping away', orders:'From confirmation to delivery and returns',
   products:'Catalogue, prices, stock and GST', products_realty:'Units, prices and availability', products_edu:'Courses, fees and seats', products_clinic:'Services, fees and GST', products_services:'Services, fees and GST', products_travel:'Packages, prices and seats', billing:'GST invoices, quotes and payment links', campaigns:'Send offers to the right group on WhatsApp',
   automations:'Work that runs by itself', website:'Visitors, where they come from and what they look at', reviews:'Your Google reviews — read, reply, and ask for more', apps:'Everything you have connected — tap one to see its data', pricing:'Pick a plan — one price for your whole team', reports:'What is working and what is leaking money', team:'Targets, leaderboard and who can see what', settings:'Business type, connections and security'
@@ -1007,13 +1016,108 @@ V.automations = () => {
 };
 
 /* ---------- REPORTS ---------- */
+
+/* ---------- Download your data (Reports) — everything is made on this device; nothing is sent anywhere ---------- */
+const MN3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/* dates in the app look like "Today", "Yesterday", "18 Dec", "18 Dec 2025" or "2026-12-18" */
+function dateOf(v) {
+  const t = new Date(); t.setHours(12, 0, 0, 0); if (v == null || v === '') return null;
+  if (typeof v === 'number') { const d = new Date(t); d.setDate(d.getDate() - v); return d; }
+  const s = String(v).trim();
+  if (/^today$/i.test(s)) return t; if (/^yesterday$/i.test(s)) { const d = new Date(t); d.setDate(d.getDate() - 1); return d; }
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return new Date(+m[1], +m[2] - 1, +m[3], 12);
+  m = s.match(/^(\d{1,2}) ([A-Za-z]{3})(?: (\d{4}))?$/);
+  if (m) { const mo = MN3.indexOf(m[2][0].toUpperCase() + m[2].slice(1, 3).toLowerCase()); if (mo < 0) return null; let d = new Date(m[3] ? +m[3] : t.getFullYear(), mo, +m[1], 12); if (!m[3] && d > t) d.setFullYear(d.getFullYear() - 1); return d; }
+  return null;
+}
+const EXT = () => {
+  const cn = id => (S.customers.find(c => c.id === id) || {}).name || '';
+  const t = T(), L = [
+    ['customers', t.cust, ['Name', 'City', 'Phone', 'Came from', t.hasOrders === false ? 'Visits' : 'Orders', 'Spent (₹)', 'Last active', 'Tags', 'Note'], () => (S.customers || []).map(c => ({d:dateOf(c.last), r:[c.name, c.city, c.phone, c.ch, c.orders, c.spent, dateOf(c.last) ? fmtD(dateOf(c.last)) : '', (c.tags || []).join(', '), c.note || '']}))],
+    ['orders', 'Orders', ['Order', 'Customer', 'Items', 'Amount (₹)', 'Payment', 'Courier', 'Tracking', 'Date', 'Status'], () => (S.orders || []).map(o => ({d:dateOf(o.date), r:[o.id, o.custName || cn(o.cust), o.items, o.amt, o.pay, o.courier, o.awb || '', fmtD(dateOf(o.date)) || o.date, o.status]}))],
+    ['bills', 'Bills', ['Number', 'Customer', 'Amount (₹)', 'Paid (₹)', 'Due (₹)', 'Date', 'Due date', 'Status'], () => (S.invoices || []).map(i => ({d:dateOf(i.date), r:[i.id, i.custName || cn(i.cust), i.amt, i.status === 'paid' ? i.amt : (i.paidAmt || 0), dueOf(i), fmtD(dateOf(i.date)) || i.date, i.due, i.status]}))],
+    ['payments', 'Payments', ['Bill', 'Customer', 'Received (₹)', 'Bill date', 'Status'], () => (S.invoices || []).filter(i => i.status === 'paid' || i.paidAmt).map(i => ({d:dateOf(i.date), r:[i.id, i.custName || cn(i.cust), i.status === 'paid' ? i.amt : i.paidAmt, fmtD(dateOf(i.date)) || i.date, i.status === 'paid' ? 'Paid in full' : 'Part paid']}))],
+    ['enquiries', t.deals || 'Enquiries', ['Name', 'What', 'Value (₹)', 'Chance %', 'Next step', 'Stage', 'Owner'], () => (S.deals || []).map(d => ({d:dateOf(d.idle || 0), r:[d.name, d.what, d.value, d.heat, d.step, d.stage || '', d.owner]}))],
+    ['followups', 'Follow-ups', ['Task', 'Customer', 'When', 'Done'], () => (S.tasks || []).map(x => ({d:null, r:[x.title, cn(x.cust), (x.due || '') + ' ' + (x.when || ''), x.done ? 'Yes' : 'No']}))],
+    ['chats', 'Chats', ['Customer', 'Channel', 'Messages', 'Last message', 'Owner'], () => (S.convos || []).map(c => ({d:null, r:[c.name || cn(c.cust), {wa:'WhatsApp', ig:'Instagram', mail:'Gmail'}[c.ch] || c.ch, (c.msgs || []).length, ((c.msgs || []).slice(-1)[0] || {}).text || '', c.owner || '']}))],
+    ['products', t.items || 'Products', ['Name', 'Price (₹)', 'Stock', 'Sold', 'GST %', 'HSN/SAC'], () => (S.products || []).map(x => ({d:null, r:[x.name, x.price, x.stock, x.sold || 0, x.gst ?? '', x.hsn || '']}))]
+  ];
+  return L.filter(x => x[0] !== 'orders' || (S.orders && S.orders.length) || t.hasOrders);
+};
+const fmtD = d => d ? d.getDate() + ' ' + MN3[d.getMonth()] + ' ' + d.getFullYear() : '';
+function exRange() {
+  const e = S.ex, n = new Date(), y = n.getFullYear(), m = n.getMonth(), day = (Y, M, D, end) => new Date(Y, M, D, end ? 23 : 0, end ? 59 : 0, end ? 59 : 0);
+  switch (e.period) {
+    case 'month': return [day(y, m, 1), day(y, m + 1, 0, 1), 'This month'];
+    case 'last': return [day(y, m - 1, 1), day(y, m, 0, 1), 'Last month'];
+    case '3m': return [day(y, m - 2, 1), day(y, m + 1, 0, 1), 'Last 3 months'];
+    case 'fy': { const s0 = m >= 3 ? y : y - 1; return [day(s0, 3, 1), day(s0 + 1, 2, 31, 1), 'FY ' + s0 + '–' + String(s0 + 1).slice(2)]; }
+    case 'year': return [day(+e.year, 0, 1), day(+e.year, 11, 31, 1), 'Year ' + e.year];
+    case 'custom': { const a = e.from ? new Date(e.from + 'T00:00') : null, b = e.to ? new Date(e.to + 'T23:59:59') : null; return [a, b, (e.from || '…') + ' to ' + (e.to || '…')]; }
+    default: return [null, null, 'All time'];
+  }
+}
+function exRows() {
+  const [a, b] = exRange(), keep = x => x.d == null || ((!a || x.d >= a) && (!b || x.d <= b));
+  return EXT().filter(x => S.ex.types.includes(x[0])).map(x => ({key:x[0], name:x[1], head:x[2], rows:x[3]().filter(keep).map(y => y.r)}));
+}
+function exportCard() {
+  if (!S.ex) S.ex = {types:['customers', 'orders', 'bills', 'payments'], period:'month', year:new Date().getFullYear(), from:'', to:'', fmt:'xlsx'};
+  const e = S.ex, ys = [0, 1, 2, 3].map(i => new Date().getFullYear() - i), rows = exRows(), total = rows.reduce((s, x) => s + x.rows.length, 0);
+  const chip = (on, act, arg, txt) => `<button class="exchip ${on ? 'on' : ''}" data-act="${act}" data-arg="${arg}" aria-pressed="${on}">${on ? I('check', 13, 2.6) : ''}${esc(txt)}</button>`;
+  return `<section class="card pad excard${R(0)}"><div class="hd"><div><h2 style="display:flex;align-items:center;gap:8px">${I('download', 17)} Download your data</h2><p class="sub" style="margin:4px 0 0">Pick what, when and how — the file is made on this device. Nothing is sent anywhere.</p></div></div>
+  <div class="exrow"><span class="exl">1 · What</span><div class="exchips">${EXT().map(x => chip(e.types.includes(x[0]), 'exT', x[0], x[1])).join('')}<button class="lnk" data-act="exAll">${e.types.length === EXT().length ? 'Clear' : 'Select all'}</button></div></div>
+  <div class="exrow"><span class="exl">2 · When</span><div class="exchips">${[['month', 'This month'], ['last', 'Last month'], ['3m', 'Last 3 months'], ['fy', 'This financial year'], ['year', 'A full year'], ['custom', 'Pick dates'], ['all', 'All time']].map(x => chip(e.period === x[0], 'exP', x[0], x[1])).join('')}</div></div>
+  ${e.period === 'year' ? `<div class="exrow"><span class="exl"></span><div class="exchips">${ys.map(y => chip(+e.year === y, 'exY', y, String(y))).join('')}</div></div>` : ''}
+  ${e.period === 'custom' ? `<div class="exrow"><span class="exl"></span><div class="exchips"><label class="exdate">From<input type="date" id="exFrom" value="${esc(e.from)}" max="${today()}"></label><label class="exdate">To<input type="date" id="exTo" value="${esc(e.to)}" max="${today()}"></label></div></div>` : ''}
+  <div class="exrow"><span class="exl">3 · Format</span><div class="exchips">${[['xlsx', 'Excel'], ['csv', 'CSV'], ['pdf', 'PDF']].map(x => chip(e.fmt === x[0], 'exF', x[0], x[1])).join('')}</div></div>
+  <div class="exfoot"><span class="sub">${e.types.length ? `<b style="color:var(--ink)">${total.toLocaleString('en-IN')}</b> ${total === 1 ? 'row' : 'rows'} · ${esc(exRange()[2])}${e.fmt === 'csv' && rows.length > 1 ? ' · one file per type, in a .zip' : ''}` : 'Pick at least one type'}</span><button class="btn" data-act="exGo" ${e.types.length ? '' : 'disabled'}>${I('download', 15)} Download</button></div></section>`;
+}
+const dlFile = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+const csvOf = x => '\ufeff' + [x.head, ...x.rows].map(r => r.map(v => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n');
+/* a tiny .zip writer (stored, no compression) so several CSV files come as one download */
+function zipOf(files) {
+  const te = new TextEncoder(), crcT = Array.from({length:256}, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const parts = [], cent = []; let off = 0;
+  const u16 = v => [v & 255, (v >>> 8) & 255], u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  for (const f of files) {
+    const name = te.encode(f.name), data = te.encode(f.text), c = crc(data);
+    const head = [...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)];
+    parts.push(new Uint8Array(head), name, data);
+    cent.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), name);
+    off += head.length + name.length + data.length;
+  }
+  const csz = cent.reduce((s, x) => s + x.length, 0);
+  return new Blob([...parts, ...cent, new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(csz), ...u32(off), ...u16(0)])], {type:'application/zip'});
+}
+function exGo() {
+  const rows = exRows(), label = exRange()[2], biz = (S.profile && S.profile.name) || 'Cliently', base = (biz + ' ' + label).replace(/[^\w\s-]/g, '').replace(/\s+/g, ' ').trim();
+  if (!rows.length) return toast('Pick at least one type');
+  if (S.ex.fmt === 'csv') {
+    if (rows.length === 1) dlFile(new Blob([csvOf(rows[0])], {type:'text/csv'}), base + ' ' + rows[0].name + '.csv');
+    else dlFile(zipOf(rows.map(x => ({name:x.name.replace(/[^\w -]/g, '') + '.csv', text:csvOf(x)}))), base + '.zip');
+  } else if (S.ex.fmt === 'pdf') {
+    const x = v => String(v ?? '').replace(/[<>&"]/g, c => ({'<':'&lt;', '>':'&gt;', '&':'&amp;', '"':'&quot;'})[c]);
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${x(base)}</title><style>@page{size:A4 landscape;margin:14mm}body{font:11px/1.45 Inter,system-ui,Arial,sans-serif;color:#18181B}h1{font-size:20px;margin:0}p.m{color:#71717A;margin:4px 0 18px}h2{font-size:14px;margin:22px 0 8px;break-after:avoid}table{width:100%;border-collapse:collapse}th{text-align:left;background:#F4F4F5;font-weight:600}th,td{padding:6px 8px;border-bottom:1px solid #E4E4E7;vertical-align:top}tr{break-inside:avoid}.n{text-align:right;font-variant-numeric:tabular-nums}</style></head><body><h1>${x(biz)}</h1><p class="m">${x(label)} · made ${x(fmtD(new Date()))} with Cliently</p>${rows.map(r => `<h2>${x(r.name)} · ${r.rows.length}</h2><table><thead><tr>${r.head.map(h => `<th>${x(h)}</th>`).join('')}</tr></thead><tbody>${r.rows.map(rr => `<tr>${rr.map(v => `<td class="${typeof v === 'number' ? 'n' : ''}">${typeof v === 'number' ? v.toLocaleString('en-IN') : x(v)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${r.head.length}" style="color:#A1A1AA">Nothing in this period</td></tr>`}</tbody></table>`).join('')}</body></html>`;
+    const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
+    f.srcdoc = html; f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { dlFile(new Blob([html], {type:'text/html'}), base + '.html'); toast('Open the file and choose Print → Save as PDF'); } setTimeout(() => f.remove(), 60000); };
+    return toast('Choose “Save as PDF” in the print window');
+  } else {
+    const xe = v => String(v ?? '').replace(/[<>&"]/g, c => ({'<':'&lt;', '>':'&gt;', '&':'&amp;', '"':'&quot;'})[c]);
+    const book = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="h"><Font ss:Bold="1"/><Interior ss:Color="#F4F4F5" ss:Pattern="Solid"/></Style></Styles>${rows.map(r => `<Worksheet ss:Name="${xe(r.name.slice(0, 31))}"><Table>${r.head.map(() => '<Column ss:Width="110"/>').join('')}<Row>${r.head.map(h => `<Cell ss:StyleID="h"><Data ss:Type="String">${xe(h)}</Data></Cell>`).join('')}</Row>${r.rows.map(rr => `<Row>${rr.map(v => `<Cell><Data ss:Type="${typeof v === 'number' ? 'Number' : 'String'}">${xe(v)}</Data></Cell>`).join('')}</Row>`).join('')}</Table></Worksheet>`).join('')}</Workbook>`;
+    dlFile(new Blob([book], {type:'application/vnd.ms-excel'}), base + '.xls');
+  }
+  toast('Downloaded · ' + rows.reduce((s, x) => s + x.rows.length, 0).toLocaleString('en-IN') + ' rows');
+}
+
 V.reports = () => {
   const f = (+S.rtab) / 30, store = S.biz === 'store', t = T();
   const funnel = [['Chats & calls', 1240], [t.deals, 310], ['Said yes', 162], [store ? 'Delivered' : 'Completed', 141], ['Came back 2+ times', 48]].map(x => [x[0], Math.round(x[1] * f)]);
   const cour = [['Bluedart', 3.1], ['Delhivery', 5.8], ['Xpressbees', 8.9], ['Ecom Express', 14.2]];
   const srcs = S.biz === 'realty' ? [['MagicBricks', 9.1], ['99acres', 4.6], ['Walk-ins', 12.4], ['Meta ads', 3.2]] : [['Referrals', 18.2], ['WhatsApp', 11.4], ['Instagram', 6.8], ['Website', 4.1]];
   const profit = [...S.products].map(p => [p.name, Math.max(0, (p.price - (p.cost || p.price * .55)) * p.sold)]).sort((a, b) => b[1] - a[1]).slice(0, 5), pmax = Math.max(1, profit[0] ? profit[0][1] : 1);
-  return `<div class="tabs" style="align-self:flex-start">${[['7','7 days'],['30','30 days'],['90','90 days']].map(x => `<button class="tab ${S.rtab === x[0] ? 'on' : ''}" data-act="rtab" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
+  return `${exportCard()}<div class="tabs" style="align-self:flex-start">${[['7','7 days'],['30','30 days'],['90','90 days']].map(x => `<button class="tab ${S.rtab === x[0] ? 'on' : ''}" data-act="rtab" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
 <div class="grid kpis">
 ${kpi('Revenue', lakh(SUMR() * f), '↑ ' + pct(SUMR(), SUMP()) + '%', 'ok', 'Last ' + S.rtab + ' days', 0)}
 ${kpi('Profit (est.)', lakh(SUMR() * f * .48), '48% margin', 'neu', 'Price minus cost', 60)}
@@ -1530,7 +1634,7 @@ function chrome() {
   $('navlist').innerHTML = navHTML();
   $('navSettings').innerHTML = I('settings', 18) + 'Settings'; $('navSettings').classList.toggle('on', S.page === 'settings');
   $('bellDot').style.display = !S.nread && notifs().length ? '' : 'none';
-  $('ptitle').textContent = label(S.page); $('psub').textContent = T().special && S.page === T().special.key ? T().sp.sub : (SUBS[S.page] || '');
+  $('ptitle').textContent = label(S.page); if (S.page === 'home') $('psub').innerHTML = greetNow(); else $('psub').textContent = T().special && S.page === T().special.key ? T().sp.sub : (SUBS[S.page] || '');
   $('brandSub').textContent = 'Your business · ' + T().name;
   if ($('profName')) $('profName').textContent = (S.profile && S.profile.name) || 'Owner'; const av0 = document.querySelector('.prof .av'); if (av0) av0.textContent = initials((S.profile && S.profile.name) || 'Owner');
   document.body.classList.toggle('worker', !isOwner());
@@ -1968,6 +2072,10 @@ async function makeAccount(kind) {
 async function afterLogin(r, pw) {
   const {kek} = await Vt.fromSecret(pw, r.user.salt);
   let AKraw; try { AKraw = await Vt.dec(kek, r.user.wrapPw, 'ak'); } catch (e) { throw Object.assign(new Error('Could not unlock your data. Check your password.'), {code:'pw'}); }
+  LS.set('pwAt.' + r.user.uid, Date.now());   /* the quick-unlock PIN works for 7 days after a password */
+  await afterLoginKey(r, AKraw);
+}
+async function afterLoginKey(r, AKraw) {
   const AK = await Vt.aes(AKraw), idPriv = await Vt.importPriv(await Vt.dec(AK, r.user.idPrivBox, 'idpriv'));
   const nm = await Vt.decJSON(AK, r.user.name, 'name');
   AUTH = {token:r.token, uid:r.user.uid, phone:r.user.phone, name:nm.name, kind:r.user.kind, AK, idPriv, idPub:r.user.idPub, memberships:r.user.memberships, labels:{}};
@@ -1993,12 +2101,44 @@ async function createBusinessFromGate() {
   const r = await Cl.createBiz(AUTH.token, {pub, privBox, keys:sealed, blobs, label:await Vt.encJSON(AUTH.AK, {name:G.biz}, 'label')});
   AUTH.labels[r.bizId] = G.biz; await openBusiness(r.bizId);
 }
+
+/* ---------- Quick unlock with a 4-digit PIN ----------
+   The PIN never leaves this device and the server never learns it. The account key is locked twice: with a key made
+   from the PIN (PBKDF2, 310,000 rounds) and with a device key that can't be copied out of this browser (made by the
+   browser as "not extractable" and kept in its own storage). 5 wrong PINs wipe it; every 7 days the password is needed. */
+const PIN = {
+  db() { return new Promise((ok, no) => { try { const r = indexedDB.open('cliently', 1); r.onupgradeneeded = () => r.result.createObjectStore('keys'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } }); },
+  async devKey(create) {
+    const db = await this.db();
+    const get = () => new Promise((ok, no) => { const t = db.transaction('keys').objectStore('keys').get('pin'); t.onsuccess = () => ok(t.result || null); t.onerror = () => no(t.error); });
+    let k = await get();
+    if (!k && create) { k = await crypto.subtle.generateKey({name:'AES-GCM', length:256}, false, ['encrypt', 'decrypt']); await new Promise((ok, no) => { const t = db.transaction('keys', 'readwrite'); t.objectStore('keys').put(k, 'pin'); t.oncomplete = ok; t.onerror = () => no(t.error); }); }
+    return k;
+  },
+  rec: uid => uid ? LS.get('pin.' + uid) : null,
+  fresh: uid => Date.now() - (LS.get('pwAt.' + uid) || 0) < 7 * 864e5,
+  ok(uid) { const r = this.rec(uid); return !!(r && r.tries < 5 && this.fresh(uid)); },
+  weak: p => /^(\d)\1{3}$/.test(p) || ['1234', '2345', '3456', '4567', '5678', '6789', '4321', '9876', '1212', '2580', '0852'].includes(p),
+  async set(uid, pin, AKraw) {
+    const salt = Vt.b64(Vt.rnd(16)), k1 = (await Vt.fromSecret(pin + ':' + uid, salt, 310000)).kek;
+    const inner = await Vt.enc(k1, AKraw, 'pin'), dk = await this.devKey(true);
+    LS.set('pin.' + uid, {salt, box:await Vt.enc(dk, Vt.te.encode(JSON.stringify(inner)), 'pindev'), tries:0, at:Date.now()});
+  },
+  async open(uid, pin) {
+    const r = this.rec(uid); if (!r) throw Object.assign(new Error('Enter your password'), {code:'nopin'});
+    const dk = await this.devKey(false).catch(() => null); if (!dk) { this.clear(uid); throw Object.assign(new Error('Enter your password'), {code:'nopin'}); }
+    const inner = JSON.parse(Vt.td.decode(await Vt.dec(dk, r.box, 'pindev'))), k1 = (await Vt.fromSecret(pin + ':' + uid, r.salt, 310000)).kek;
+    try { const AKraw = await Vt.dec(k1, inner, 'pin'); r.tries = 0; LS.set('pin.' + uid, r); return AKraw; }
+    catch (e) { r.tries++; if (r.tries >= 5) { this.clear(uid); throw Object.assign(new Error('5 wrong PINs — the PIN was turned off. Enter your password.'), {code:'nopin'}); } LS.set('pin.' + uid, r); throw Object.assign(new Error(`Wrong PIN. ${5 - r.tries} ${5 - r.tries === 1 ? 'try' : 'tries'} left.`), {code:'pin'}); }
+  },
+  clear(uid) { if (uid) LS.del('pin.' + uid); }
+};
 function lockApp(msg) {
   clearInterval(pollT); clearTimeout(syncT); clearTimeout(idleT);
   const s = LS.get('session'); AUTH = null; S = fresh(); S.onboarded = true; S.modal = null; S.drawer = null; S.ai.open = false;
   G = s ? {step:'unlock', phone:s.phone, msg} : {step:'welcome', msg}; gate(); render();
 }
-function resetIdle() { clearTimeout(idleT); if (!AUTH) return; const m = LS.get('autolock') || 15; idleT = setTimeout(() => { syncNow().finally(() => lockApp('Locked after ' + m + ' minutes of no use.')); }, m * 6e4); }
+function resetIdle() { clearTimeout(idleT); if (!AUTH) return; const m = LS.get('autolock') || 20; idleT = setTimeout(() => { syncNow().finally(() => lockApp('Locked after ' + m + ' minutes of no use.')); }, m * 6e4); }
 ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { if (AUTH) resetIdle(); }, {passive:true}));
 
 /* ---------- the gate: welcome, sign up, log in, unlock, recover, join ---------- */
@@ -2028,6 +2168,7 @@ function gateHTML() {
   if (s === 'securing') return shell(`<div class="g-secure">${['Making your private keys', 'Locking your data on this device', 'Saving the locked copy'].map((x, i) => `<div class="gs-row ${g.sDone > i ? 'done' : g.sDone === i ? 'now' : ''}"><span class="gs-ic">${g.sDone > i ? I('check', 13, 3) : g.sDone === i ? '<span class="spin"></span>' : ''}</span>${x}</div>`).join('')}</div><p class="g-p" style="text-align:center;margin-top:14px">Only you can open it.</p>`);
   if (s === 'joinkey') return shell(`<h2 class="g-h2">Enter your team key</h2><p class="g-p">Your owner sent it on WhatsApp. It looks like <b class="mono">CL-7K4P-92XM</b>.</p><label class="g-fld">Team key<input id="gKey" class="mono" maxlength="14" autocapitalize="characters" placeholder="CL-XXXX-XXXX" style="text-transform:uppercase;letter-spacing:.08em"></label>${gErr()}${gBtn('Join business', 'gJoin')}${AUTH && AUTH.memberships && AUTH.memberships.length ? `<button class="lnk" data-act="gWaitBack">Cancel</button>` : ''}`);
   if (s === 'waiting') return shell(`<div class="g-wait"><span class="pulse">${I('team', 24)}</span></div><h2 class="g-h2" style="text-align:center">Waiting for your owner</h2><p class="g-p" style="text-align:center">We told your owner you joined. As soon as they tap <b>Approve</b> on their phone, your work opens here.</p>${gErr()}${gBtn('Check again', 'gCheck')}<button class="lnk" data-act="gStart" data-arg="joinmore">Use a different key</button><button class="lnk dim" data-act="gLogout">Log out</button>`);
+  if (s === 'unlock' && !g.usePw && (LS.get('session') || {}).uid && PIN.ok(LS.get('session').uid)) return shell(`<div class="g-logo"><span class="lg"><svg width="34" height="34" viewBox="33 18 620 620" aria-hidden="true"><defs><linearGradient id="clw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E7E7EA"/></linearGradient><linearGradient id="clu" x1="0.2" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#D4D4D8"/><stop offset="1" stop-color="#6B6B73"/></linearGradient><linearGradient id="cll" x1="0.6" y1="1" x2="0.2" y2="0"><stop offset="0" stop-color="#D4D4D8"/><stop offset="1" stop-color="#6B6B73"/></linearGradient></defs><path fill="url(#clu)" d="M283 38 C232 46 186 70 150 108 C188 150 222 214 240 292 C300 262 400 228 470 212 Z"/><path fill="url(#cll)" d="M240 292 C200 350 150 400 130 440 C128 480 136 520 155 556 C188 590 232 612 283 620 L470 440 C400 400 300 330 240 292 Z"/><path fill="url(#clw)" d="M283 38 L545 36 C585 36 615 60 640 112 C610 168 568 214 520 214 L470 212 Z"/><path fill="url(#clw)" d="M283 620 L545 620 C585 620 615 596 640 528 C610 472 568 438 520 438 L470 440 Z"/><path fill="url(#clw)" d="M150 108 C90 170 46 245 46 330 C46 420 90 500 155 556 C136 520 128 480 130 440 C150 400 200 350 240 292 C222 214 188 150 150 108 Z"/> </svg></span></div><h2 class="g-h2" style="text-align:center">Welcome back</h2><p class="g-p" style="text-align:center">${esc(mask(g.phone))} · enter your PIN</p>${g.msg ? `<p class="g-note">${esc(g.msg)}</p>` : ''}<div class="g-otp g-pin" role="group" aria-label="4-digit PIN">${[0,1,2,3].map(i => `<input type="password" inputmode="numeric" maxlength="1" autocomplete="off" data-pin="${i}" aria-label="PIN digit ${i + 1}">`).join('')}</div>${gErr()}${gBtn('Unlock', 'gPin')}<div class="g-links"><button class="lnk" data-act="gUsePw">Use my password instead</button><button class="lnk dim" data-act="gLogout">Not you? Log out</button></div>`);
   if (s === 'unlock') return shell(`<div class="g-logo"><span class="lg"><svg width="34" height="34" viewBox="33 18 620 620" aria-hidden="true"><defs><linearGradient id="clw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E7E7EA"/></linearGradient><linearGradient id="clu" x1="0.2" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#D4D4D8"/><stop offset="1" stop-color="#6B6B73"/></linearGradient><linearGradient id="cll" x1="0.6" y1="1" x2="0.2" y2="0"><stop offset="0" stop-color="#D4D4D8"/><stop offset="1" stop-color="#6B6B73"/></linearGradient></defs><path fill="url(#clu)" d="M283 38 C232 46 186 70 150 108 C188 150 222 214 240 292 C300 262 400 228 470 212 Z"/><path fill="url(#cll)" d="M240 292 C200 350 150 400 130 440 C128 480 136 520 155 556 C188 590 232 612 283 620 L470 440 C400 400 300 330 240 292 Z"/><path fill="url(#clw)" d="M283 38 L545 36 C585 36 615 60 640 112 C610 168 568 214 520 214 L470 212 Z"/><path fill="url(#clw)" d="M283 620 L545 620 C585 620 615 596 640 528 C610 472 568 438 520 438 L470 440 Z"/><path fill="url(#clw)" d="M150 108 C90 170 46 245 46 330 C46 420 90 500 155 556 C136 520 128 480 130 440 C150 400 200 350 240 292 C222 214 188 150 150 108 Z"/> </svg></span></div><h2 class="g-h2" style="text-align:center">Welcome back</h2><p class="g-p" style="text-align:center">${esc(mask(g.phone))} · enter your password to unlock</p>${g.msg ? `<p class="g-note">${esc(g.msg)}</p>` : ''}${pwField('gPw', 'Password', 'current-password')}${gErr()}${gBtn('Unlock', 'gUnlock')}<div class="g-links"><button class="lnk" data-act="gStart" data-arg="recover">Forgot password?</button><button class="lnk dim" data-act="gLogout">Not you? Log out</button></div>`);
   if (s === 'reccode') return shell(`${gBack('phone')}<h2 class="g-h2">Enter your recovery code</h2><p class="g-p">The 24-character code you saved when you signed up.</p><label class="g-fld">Recovery code<input id="gRec" class="mono" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" style="text-transform:uppercase"></label>${gErr()}${gBtn('Continue', 'gRecUse')}`);
   return shell('');
@@ -2048,8 +2189,13 @@ function gate() {
     b.addEventListener('keydown', e => { if (e.key === 'Backspace' && !b.value && otp[i - 1]) { otp[i - 1].focus(); otp[i - 1].value = ''; } });
     b.addEventListener('paste', e => { const t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6); if (t.length) { e.preventDefault(); t.split('').forEach((c, j) => { if (otp[j]) otp[j].value = c; }); if (t.length === 6) ACT.gVerify(); else otp[t.length].focus(); } });
   });
+  const pins = [...el.querySelectorAll('[data-pin]')];
+  pins.forEach((b, i) => {
+    b.addEventListener('input', () => { b.value = b.value.replace(/\D/g, '').slice(-1); if (b.value && pins[i + 1]) pins[i + 1].focus(); if (pins.every(x => x.value)) ACT.gPin(); });
+    b.addEventListener('keydown', e => { if (e.key === 'Backspace' && !b.value && pins[i - 1]) { pins[i - 1].focus(); pins[i - 1].value = ''; } });
+  });
   el.querySelectorAll('input').forEach(x => x.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const b = el.querySelector('.g-cta'); if (b && !b.disabled) b.click(); } }));
-  const f = el.querySelector('[data-otp="0"]') || el.querySelector('.g-card input:not([type=checkbox])') || el.querySelector('.g-role'); if (f) setTimeout(() => f.focus({preventScroll:true}), 30);
+  const f = el.querySelector('[data-pin="0"]') || el.querySelector('[data-otp="0"]') || el.querySelector('.g-card input:not([type=checkbox])') || el.querySelector('.g-role'); if (f) setTimeout(() => f.focus({preventScroll:true}), 30);
 }
 function closeGate() { G = null; gate(); const ap = document.querySelector('.app'); if (ap) ap.inert = false; lastPage = null; render(); }
 const gGo = (step, extra) => { G = Object.assign(G || {}, {step, err:null, busy:false}, extra || {}); gate(); };
@@ -2107,6 +2253,12 @@ Object.assign(ACT, {
       if (st.newDevice && !G.ticket) { await sendCode(); return gGo('otp'); }
       const r = await Cl.login(G.phone, auth, devId(), devName(), G.ticket); G.ticket = null; const pw = G.pw, after = G.after; G.pw = null; await afterLogin(r, pw); if (after === 'join' && G) gGo('joinkey'); }
     catch (e) { G.ticket = null; if (e.code === 'otp-needed') { try { await sendCode(); return gGo('otp'); } catch (x) { return gFail(x); } } G.step = 'phone'; gFail(e); } },
+  gUsePw(){ G.usePw = true; G.err = ''; gate(); },
+  async gPin(){ if (G.busy) return; const pin = [...document.querySelectorAll('[data-pin]')].map(b => b.value).join(''); if (pin.length < 4) return gFail({message:'Enter all 4 digits'});
+    const s0 = LS.get('session') || {}; G.busy = true; G.busyText = 'Unlocking…'; gate();
+    try { const AKraw = await PIN.open(s0.uid, pin); let user; try { user = await Cl.me(s0.token); } catch (e) { G.usePw = true; return gFail({message:'Please enter your password this time.'}); }
+      await afterLoginKey({token:s0.token, user}, AKraw); }
+    catch (e) { if (e.code === 'nopin') G.usePw = true; gFail(e); document.querySelectorAll('[data-pin]').forEach(b => b.value = ''); } },
   async gUnlock(){ const pw = ($('gPw') || {}).value || ''; if (!pw) return gFail({message:'Enter your password'}); G.pw = pw; G.busy = true; G.busyText = 'Unlocking…'; gate();
     try { const st = await Cl.loginStart(G.phone, devId()); const {auth} = await Vt.fromSecret(pw, st.salt); const r = await Cl.login(G.phone, auth, devId(), devName(), null); G.pw = null; await afterLogin(r, pw); }
     catch (e) { G.pw = null; if (e.code === 'otp-needed') { G.mode = 'login'; G.pw = pw; try { await sendCode(); return gGo('otp'); } catch (x) { return gFail(x); } } gFail(e); } },
@@ -2265,14 +2417,15 @@ async function rotateKeys() {
 V.security = () => {
   if (!AUTH) return `<section class="card pad${R(0)}" style="display:flex;flex-direction:column;gap:12px;align-items:flex-start"><span class="okring">${I('lock', 24, 2.4)}</span><h2 style="font-size:22px">Your account and privacy</h2><p class="sub" style="margin:0;max-width:560px">You’re exploring with sample data. Create a free account to lock your data with your own password — Cliently’s staff and servers can’t read it.</p><button class="btn" data-act="toAccount">Create my free account</button></section>`;
   if (!S.devs) Cl.devices(AUTH.token).then(d => { S.devs = d; if (S.page === 'security') soft(); }).catch(() => {});
-  const al = LS.get('autolock') || 15, own = AUTH.kind === 'owner';
+  const al = LS.get('autolock') || 20, own = AUTH.kind === 'owner';
   return `<section class="card pad sec-hero${R(0)}"><span class="okring">${I('lock', 24, 2.4)}</span><div style="flex:1;min-width:240px"><h2 style="font-size:20px">Your data is locked with your password</h2><p class="sub" style="margin:4px 0 0">Locked on this device before it’s saved. Cliently’s servers only hold scrambled data they can’t open.</p></div><button class="ghost" data-act="serverView">${I('eye', 15)} See what the server sees</button></section>
   <div class="row2" style="align-items:flex-start">
   <section class="card pad${R(60)}" style="flex:1 1 360px;display:flex;flex-direction:column;gap:12px"><h2>Login</h2>
     <div class="srow"><div><b>Login ID</b><span>${esc(mask(AUTH.phone))}</span></div></div>
     <div class="srow"><div><b>Password</b><span>Only you know it. We can’t see or reset it.</span></div><button class="ghost sm" data-act="pwChange">Change</button></div>
     ${own ? `<div class="srow"><div><b>Recovery code</b><span>Your way back in if you forget the password.</span></div><button class="ghost sm" data-act="recNew">Make a new one</button></div>` : `<div class="srow"><div><b>Forgot your password?</b><span>Ask your owner for a new team key.</span></div></div>`}
-    <div class="srow"><div><b>Lock automatically</b><span>After this long with no use</span></div><select class="inp" style="width:auto" data-act="autolock" aria-label="Auto-lock time">${opt([[5, '5 min'], [15, '15 min'], [30, '30 min'], [60, '1 hour']], al)}</select></div>
+    <div class="srow"><div><b>Quick unlock with a PIN</b><span>${PIN.rec(AUTH.uid) ? 'On for this device · your password is needed again every 7 days' : 'A 4-digit PIN for this device — the server never sees it'}</span></div><div style="display:flex;gap:8px">${PIN.rec(AUTH.uid) ? `<button class="ghost sm" data-act="pinSet">Change PIN</button><button class="ghost sm" data-act="pinOff">Turn off</button>` : `<button class="ghost sm" data-act="pinSet">${I('lock', 14)} Set a PIN</button>`}</div></div>
+    <div class="srow"><div><b>Lock automatically</b><span>After this long with no use</span></div><select class="inp" style="width:auto" data-act="autolock" aria-label="Auto-lock time">${opt([[5, '5 min'], [10, '10 min'], [20, '20 min'], [30, '30 min'], [60, '1 hour']], al)}</select></div>
     <div class="srow"><div><b>Lock now</b><span>Your password is needed to open it again</span></div><button class="ghost sm" data-act="lockNow">${I('lock', 14)} Lock</button></div></section>
   <section class="card pad${R(120)}" style="flex:1 1 360px;display:flex;flex-direction:column;gap:10px"><div class="hd"><h2>Where you’re logged in</h2>${(S.devs || []).length > 1 ? '<button class="ghost sm" data-act="logoutAll">Log out everywhere else</button>' : ''}</div>
     ${(S.devs || []).map(d => `<div class="srow"><div><b>${esc(d.name)}${d.current ? ' <span class="chip ok">This device</span>' : ''}</b><span>Last used ${esc(ago2(d.last))}</span></div>${d.current ? '' : `<button class="ghost sm" data-act="devOut" data-arg="${d.id}">Log out</button>`}</div>`).join('') || '<p class="sub">Loading…</p>'}
@@ -2299,7 +2452,19 @@ Object.assign(ACT, {
   toAccount(){ S.demo = false; G = {step:'welcome'}; gate(); },
   async serverView(){ lastFocus = document.activeElement; S.modal = {type:'server', data:null}; modal(); try { S.modal.data = await Cl.serverView(AUTH.token, AUTH.bizId); modal(); } catch (e) { toast(e.message); } },
   async testMsg(){ await Cl.webhook(AUTH.bizId, {ch:'wa', from:'Test customer', text:'Hi! Is the beige hoodie available in M?'}); S.modal.data = await Cl.serverView(AUTH.token, AUTH.bizId); S.modal.sent = true; modal(); setTimeout(async () => { if (await pullInbox()) { soft(); toast('Test message opened on your device — check Inbox'); } }, 900); },
+  themeT(){ const to = window.Theme && Theme.get() === 'light' ? 'dark' : 'light';
+    const go = () => { Theme.apply(to); try { localStorage.setItem('cliently.theme', to); } catch (e) {} render(); if (S.modal) modal(); if (G) gate(); const b = $('themeBtn'); if (b) b.setAttribute('aria-label', to === 'light' ? 'Switch to dark theme' : 'Switch to light theme'); };
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(go); else go();
+    toast(to === 'light' ? 'Light theme on' : 'Dark theme on'); },
   pwChange(){ S.modal = {type:'pwChange'}; modal(); },
+  pinSet(){ S.modal = {type:'pinSet'}; modal(); },
+  pinOff(){ PIN.clear(AUTH.uid); soft(); toast('PIN turned off — unlock with your password'); },
+  async pinSave(){ const p = ($('pnPw') || {}).value || '', a = (($('pnA') || {}).value || '').trim(), b = (($('pnB') || {}).value || '').trim();
+    if (!p) return toast('Enter your password'); if (!/^\d{4}$/.test(a)) return toast('The PIN must be 4 digits'); if (a !== b) return toast('The two PINs don’t match'); if (PIN.weak(a)) return toast('That PIN is too easy to guess — pick another');
+    S.modal.busy = true; modal();
+    try { const me = await Cl.me(AUTH.token), k = await Vt.fromSecret(p, me.salt); let AKraw; try { AKraw = await Vt.dec(k.kek, me.wrapPw, 'ak'); } catch (e) { throw new Error('Password is wrong'); }
+      await PIN.set(AUTH.uid, a, AKraw); LS.set('pwAt.' + AUTH.uid, Date.now()); S.modal = null; modal(); soft(); toast('PIN saved · use it after the app locks'); }
+    catch (e) { S.modal.busy = false; modal(); toast(e.message === 'Password is wrong' ? e.message : 'This device can’t keep a PIN — keep using your password'); } },
   async pwSave(){ const o = ($('pwOld') || {}).value || '', n = ($('pwNew') || {}).value || '', n2 = ($('pwNew2') || {}).value || ''; if (!o) return toast('Enter your current password'); if (n.length < 8 || pwScore(n) < 2) return toast('Make the new password stronger — 8+ characters'); if (n !== n2) return toast('New passwords don’t match');
     S.modal.busy = true; modal();
     try { const me = await Cl.me(AUTH.token), old = await Vt.fromSecret(o, me.salt); let AKraw; try { AKraw = await Vt.dec(old.kek, me.wrapPw, 'ak'); } catch (e) { throw new Error('Current password is wrong'); }
@@ -2312,11 +2477,11 @@ Object.assign(ACT, {
     catch (e) { S.modal.busy = false; modal(); toast(e.message); } },
   recCopy(){ try { navigator.clipboard.writeText(S.modal.rec).then(() => toast('Copied'), () => toast('Copy isn’t allowed here')); } catch (e) { toast('Copy isn’t allowed here'); } },
   recDl(){ G = {phone:AUTH.phone, rec:S.modal.rec}; ACT.gRecSave(); G = null; },
-  autolock(){ const v = +(document.querySelector('[data-act=autolock]') || {}).value || 15; LS.set('autolock', v); resetIdle(); toast('Locks after ' + v + ' min of no use'); },
+  autolock(){ const v = +(document.querySelector('[data-act=autolock]') || {}).value || 20; LS.set('autolock', v); resetIdle(); toast('Locks after ' + v + ' min of no use'); },
   lockNow(){ syncNow().finally(() => lockApp('Locked.')); },
   async devOut(id){ try { await Cl.removeDevice(AUTH.token, id); S.devs = null; soft(); toast('Logged out on that device'); } catch (e) { toast(e.message); } },
   logoutAll(){ ask('Log out everywhere else?', 'Every other phone and laptop will need your password and an SMS code again.', 'Log out others', async () => { await Cl.logoutAll(AUTH.token); S.devs = null; soft(); toast('Logged out on all other devices'); }); },
-  logoutHere(){ ask('Log out of this device?', 'Your data stays safe and locked. Log in again with your number and password.', 'Log out', async () => { await syncNow(); await Cl.logout(AUTH.token).catch(() => {}); LS.del('session'); clearInterval(pollT); clearTimeout(idleT); AUTH = null; S = fresh(); G = {step:'welcome'}; gate(); render(); }); },
+  logoutHere(){ ask('Log out of this device?', 'Your data stays safe and locked. Log in again with your number and password.', 'Log out', async () => { await syncNow(); await Cl.logout(AUTH.token).catch(() => {}); PIN.clear(AUTH.uid); LS.del('session'); clearInterval(pollT); clearTimeout(idleT); AUTH = null; S = fresh(); G = {step:'welcome'}; gate(); render(); }); },
   exportXls(){ xlsExport(); toast('Excel file downloaded'); },
   backupMake(){ S.modal = {type:'backup'}; modal(); },
   async backupDo(){ const p = ($('bkPw') || {}).value || ''; if (!p) return toast('Enter your password'); S.modal.busy = true; modal();
@@ -2340,6 +2505,7 @@ function acctModalHTML(m) {
   if (m.type === 'invite') return inviteHTML(m);
   if (m.type === 'logAdd') { const k = m.kind, x = LOGT[k] || ['Photo', 'camera', 'What is it?']; return box(x[0], `${k !== 'photo' && k !== 'note' ? `<label class="fld">${esc(x[2])}<input class="inp" id="lgWho" list="lgCust" placeholder="Name or place"><datalist id="lgCust">${(S.customers || []).slice(0, 80).map(c => `<option value="${esc(c.name)}">`).join('')}</datalist></label>` : ''}${k === 'order' || k === 'pay' ? `<label class="fld">Amount (₹)<input class="inp" id="lgAmt" inputmode="decimal" placeholder="e.g. 2,500"></label>` : ''}<label class="fld">${k === 'note' || k === 'photo' ? 'Note' : 'Note (optional)'}<textarea class="inp" id="lgText" rows="2" placeholder="${k === 'visit' ? 'e.g. Met the manager, wants rates by Monday' : 'Short note'}"></textarea></label>${k === 'photo' || k === 'visit' || k === 'note' ? `<label class="fld">Photo ${k === 'photo' ? '' : '(optional)'}<input type="file" id="lgPhoto" accept="image/*" capture="environment" class="inp"></label>` : ''}`, cancel + `<button class="btn" style="flex:2" data-act="logSave">Save</button>`); }
   if (m.type === 'dayReport') { const sm = daySummary(myLog()); return box('Send today’s report', `<div style="display:flex;gap:6px;flex-wrap:wrap">${sumChips(sm)}</div><label class="fld">What else did you do today?<textarea class="inp" id="rpNote" rows="3" placeholder="Short and simple is fine">${esc((S.my || {}).note || '')}</textarea></label><label class="fld">Any problem or anything you need? (optional)<input class="inp" id="rpIssue" placeholder="e.g. Packing tape is finished" value="${esc((S.my || {}).issue || '')}"></label><p class="note" style="margin:0">Only your owner can read this. You can send an update later.</p>`, cancel + `<button class="btn" style="flex:2" data-act="daySend">${I('send', 15)} Send to owner</button>`); }
+  if (m.type === 'pinSet') return box('Quick unlock PIN', `<p class="note" style="margin:0">After the app locks, open it with this PIN instead of your password. It works only on this device and is never sent to our server.</p>${pwField('pnPw', 'Your password (once)', 'current-password')}<div class="g-row2"><label class="g-fld">New 4-digit PIN<input id="pnA" type="password" inputmode="numeric" maxlength="4" autocomplete="off" class="mono"></label><label class="g-fld">Type it again<input id="pnB" type="password" inputmode="numeric" maxlength="4" autocomplete="off" class="mono"></label></div><p class="note" style="margin:0">5 wrong tries turn the PIN off. Avoid easy ones like 1234 or 0000.</p>`, cancel + `<button class="btn" style="flex:2" data-act="pinSave" ${m.busy ? 'disabled' : ''}>${spin('Save PIN')}</button>`);
   if (m.type === 'pwChange') return box('Change password', `${pwField('pwOld', 'Current password', 'current-password')}${pwField('pwNew', 'New password', 'new-password')}${pwField('pwNew2', 'Type the new one again', 'new-password')}<p class="note" style="margin:0">Your data key is re-locked with the new password on this device. Other devices are logged out.</p>`, cancel + `<button class="btn" style="flex:2" data-act="pwSave" ${m.busy ? 'disabled' : ''}>${spin('Change password')}</button>`);
   if (m.type === 'recNew') return box('Make a new recovery code', `<p class="sub" style="margin:0">Your old code stops working. Enter your password to continue.</p>${pwField('rnPw', 'Password', 'current-password')}`, cancel + `<button class="btn" style="flex:2" data-act="recMake" ${m.busy ? 'disabled' : ''}>${spin('Make new code')}</button>`);
   if (m.type === 'recShow') return box('Your new recovery code', `<div class="g-code">${m.rec.split('-').map((x, i) => `<span><small>${i + 1}</small>${x}</span>`).join('')}</div><p class="sub" style="margin:0">Save it now — on paper or in a password app. We don’t keep a copy.</p><div style="display:flex;gap:8px"><button class="ghost sm" data-act="recCopy">${I('copy', 14)} Copy</button><button class="ghost sm" data-act="recDl">${I('download', 14)} Download</button></div>`, `<button class="btn" style="flex:1" data-act="closeModal" data-x="1">I saved it</button>`);
@@ -2348,6 +2514,17 @@ function acctModalHTML(m) {
   if (m.type === 'server') { const d = m.data; return box('What Cliently’s server sees', d ? `<p class="sub" style="margin:0">This is everything stored about you and this business. Your customers, chats, orders and amounts are only in the scrambled <b>ciphertext</b> — the server has no key to open them.</p><pre class="srv">${esc(JSON.stringify(d, null, 2))}</pre>${isOwner() ? `<div class="srow"><div><b>Try it</b><span>Send a test WhatsApp message through the server. It is sealed the moment it arrives, then opened on your device.</span></div><button class="ghost sm" data-act="testMsg" ${m.sent ? 'disabled' : ''}>${m.sent ? 'Sent ✓' : 'Send test'}</button></div>` : ''}` : '<p class="sub"><span class="spin"></span> Asking the server…</p>', `<button class="btn" style="flex:1" data-act="closeModal" data-x="1">Close</button>`, 640); }
   return null;
 }
+
+/* Download-your-data actions */
+Object.assign(ACT, {
+  exT(a){ const t = S.ex.types; S.ex.types = t.includes(a) ? t.filter(x => x !== a) : [...t, a]; soft(); },
+  exAll(){ S.ex.types = S.ex.types.length === EXT().length ? [] : EXT().map(x => x[0]); soft(); },
+  exP(a){ S.ex.period = a; if (a === 'custom' && !S.ex.from) { const d = new Date(); d.setDate(1); S.ex.from = d.toISOString().slice(0, 10); S.ex.to = today(); } soft(); },
+  exY(a){ S.ex.year = +a; soft(); },
+  exF(a){ S.ex.fmt = a; soft(); },
+  exGo(){ exGo(); }
+});
+document.addEventListener('change', e => { if (e.target.id === 'exFrom' || e.target.id === 'exTo') { S.ex[e.target.id === 'exFrom' ? 'from' : 'to'] = e.target.value; if (S.ex.from && S.ex.to && S.ex.from > S.ex.to) [S.ex.from, S.ex.to] = [S.ex.to, S.ex.from]; soft(); } });
 
 const start = d => {
   S = Object.assign(fresh(), (d && d.v === 4) ? d : {});
