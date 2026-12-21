@@ -63,7 +63,7 @@
    Kept in this browser's storage (one shared store = one "server") so you can sign up an owner and a worker here. */
 (() => {
   const V = window.Vault, KEY = 'cliently.server.v1', PEPPER = 'server-side-pepper-lives-in-secret-manager';
-  const ROLES = {owner:['core', 'sales', 'billing', 'orders', 'owner'], sales:['core', 'sales'], billing:['core', 'billing'], dispatch:['core', 'orders']};
+  const ROLES = {owner:['core', 'settings', 'sales', 'billing', 'orders', 'owner'], sales:['core', 'settings', 'sales'], billing:['core', 'settings', 'billing'], dispatch:['core', 'settings', 'orders']};
   let mem = null;
   const load = () => { if (mem) return mem; try { mem = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { mem = null; } if (!mem) mem = {users:{}, otps:{}, sessions:{}, biz:{}, invites:{}, log:[], jail:{}}; return mem; };
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} };
@@ -140,7 +140,7 @@
     async openBiz(token, bizId) { await wait(150); const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); const allow = ROLES[m.role]; const blobs = {}; allow.forEach(k => { if (b.blobs[k]) blobs[k] = b.blobs[k]; }); const ow = b.members[b.owner] || {}; return {role:m.role, keys:m.keys, pub:b.pub, privBox:allow.includes('sales') ? b.privBox : null, blobs, owner:b.owner === u.uid, ownerUid:b.owner, ownerPub:ow.pub}; },
     async pending(token, bizId) { const {db, u} = await sess(token); const b = db.biz[bizId]; if (!b || !b.members[u.uid]) err('nf', 'Not in this business'); return b.members[u.uid].status; },
     async putBlob(token, bizId, section, box, baseV) {
-      const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); if (!ROLES[m.role].includes(section)) err('perm', 'Your role can’t change this part');
+      const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); if (!ROLES[m.role].includes(section) || (section === 'settings' && m.role !== 'owner')) err('perm', 'Your role can’t change this part');
       const cur = b.blobs[section]; if (cur && baseV != null && cur.v !== baseV) err('conflict', 'Changed on another device');
       if (box.ct.length > 4e6) err('size', 'Too much data in one save'); b.blobs[section] = {v:(cur ? cur.v : 0) + 1, at:now(), iv:box.iv, ct:box.ct, by:u.uid}; persist(); return {v:b.blobs[section].v};
     },
@@ -167,7 +167,8 @@
     async rename(token, bizId, label) { const {u} = await sess(token); u.labels[bizId] = label; persist(); },
     /* incoming WhatsApp/Instagram/Gmail message: in production Meta calls our webhook; we seal it at once with the business public key */
     async webhook(bizId, msg) { const db = load(), b = db.biz[bizId]; if (!b) return; const sealed = await V.seal(b.pub, V.te.encode(JSON.stringify(msg)), 'inbox:' + bizId); b.inbox.push(Object.assign({at:now()}, sealed)); log('Message arrived and was sealed at once', 'webhook'); persist(); },
-    async takeInbox(token, bizId) { const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); if (!ROLES[m.role].includes('sales')) return []; const L = b.inbox; b.inbox = []; persist(); return L; },
+    async takeInbox(token, bizId) { const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); if (!ROLES[m.role].includes('sales')) return []; b.inbox = (b.inbox || []).map((x, i) => x.id ? x : Object.assign({id:'m' + Date.now().toString(36) + i}, x)); persist(); return b.inbox.slice(0, 200); },
+    async ackInbox(token, bizId, ids) { const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); if (!ROLES[m.role].includes('sales')) return {ok:false}; b.inbox = (b.inbox || []).filter(x => !ids.includes(x.id)); persist(); return {ok:true}; },
     /* what the server holds about you — shown in the app so anyone can check */
     async serverView(token, bizId) {
       const {db, u} = await sess(token); const cut = s => typeof s === 'string' && s.length > 44 ? s.slice(0, 40) + '…' : s;

@@ -1,2 +1,2 @@
 /* use the real server when config.js is filled in; otherwise the built-in demo server */
-if (window.CLIENTLY_FIREBASE && window.CloudFirebase) window.Cloud = window.CloudFirebase.make(window.CLIENTLY_FIREBASE);
+if (window.CLIENTLY_FIREBASE) { if (!window.CloudFirebase) { document.documentElement.innerHTML = '<p style=\'font:16px system-ui;padding:40px;color:#fff;background:#000\'>Cliently could not load. Please refresh the page.</p>'; throw new Error('cloud missing'); } window.Cloud = window.CloudFirebase.make(window.CLIENTLY_FIREBASE); }

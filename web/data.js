@@ -114,7 +114,8 @@ window.DEMO = (() => {
     { id: 'a5', name: 'Win back quiet customers', desc: 'When a regular buyer goes 45 days without ordering, send a personal offer.', on: false, runs: 0, tag: 'Retention' },
     { id: 'a6', name: 'Ask for a review after delivery', desc: '3 days after delivery, ask for a rating with one tap.', on: false, runs: 0, tag: 'More reviews' },
     { id: 'a7', name: 'Birthday wish with a coupon', desc: 'Sends on the morning of the customer\'s birthday.', on: false, runs: 0, tag: 'Delight' },
-    { id: 'a8', name: 'New chat → assign to a free teammate', desc: 'Spreads new chats evenly across the team by workload.', on: true, runs: 233, tag: 'Fast replies' }
+    { id: 'a8', name: 'New chat → assign to a free teammate', desc: 'Spreads new chats evenly across the team by workload.', on: true, runs: 233, tag: 'Fast replies' },
+    { id: 'a9', name: 'Offer prepaid to COD buyers', desc: 'Right after a COD order, a WhatsApp with a UPI link and a small discount. Prepaid parcels come back far less often.', on: false, runs: 0, tag: 'Fewer returned parcels' }
   ];
 
   const team = [

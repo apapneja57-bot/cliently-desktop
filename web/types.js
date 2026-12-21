@@ -9,7 +9,7 @@ window.TYPES = (() => {
   };
 
   T.realty = {
-    name: 'Real estate', desc: 'Brokers, builders, rentals', why: 'Portal leads, site visits, unit inventory and bookings',
+    name: 'Real estate', desc: 'Brokers, builders, rentals', why: 'Portal leads, site visits, unit inventory, bookings and instalment collections',
     deals: 'Property leads', one: 'Property lead', items: 'Properties', ione: 'Property', cust: 'Buyers', hasOrders: false,
     special: { key: 'visits', label: 'Site visits', icon: 'visit' },
     itemCols: ['Price', 'Size', 'Units left', 'Status', 'Enquiries'],
@@ -36,8 +36,9 @@ window.TYPES = (() => {
     sp: {
       sub: 'Who is coming to see which property — and did they show up', cols: ['Buyer', 'Property', 'When', 'Executive'],
       kpis: [['Today', '7', '2 unconfirmed', 'warn', 'Site visits'], ['Visit → booking', '23%', '↑ 4%', 'ok', 'Last 90 days'], ['No-shows', '18%', '↓ 6%', 'ok', 'With WhatsApp reminders'], ['Cab bookings', '3', 'Today', 'neu', 'Pick-up arranged']],
-      tabs: [['today', 'Today'], ['upcoming', 'Upcoming'], ['done', 'Visited'], ['noshow', 'No-show']],
-      chip: { today: ['Confirmed', 'ok'], upcoming: ['Scheduled', 'neu'], done: ['Visited', 'ok'], noshow: ['No-show', 'bad'] },
+      tabs: [['today', 'Today'], ['upcoming', 'Upcoming'], ['done', 'Visited'], ['noshow', 'No-show'], ['pay', 'Payments due'], ['paid', 'Received']],
+      colsBy: { pay: ['Buyer', 'Unit · stage', 'Due', 'Amount'], paid: ['Buyer', 'Unit · stage', 'Received', 'Amount'] },
+      chip: { today: ['Confirmed', 'ok'], upcoming: ['Scheduled', 'neu'], done: ['Visited', 'ok'], noshow: ['No-show', 'bad'], pay: ['Due', 'warn'], paid: ['Received', 'ok'] },
       rows: [
         { t: 'today', c: ['Harpreet Sandhu', 'Tower B · 1204 · 3BHK', '11:00 AM', 'Ravi'], chip: ['Unconfirmed', 'warn'], a: [['Confirm on WhatsApp', 'today', 'Confirmation sent on WhatsApp'], ['Visited', 'done', 'Marked visited · feedback form sent']] },
         { t: 'today', c: ['Kavita Arora', 'Model Town · Rental 2BHK', '12:30 PM', 'Anjali'], chip: ['Unconfirmed', 'warn'], a: [['Confirm on WhatsApp', 'today', 'Confirmation sent on WhatsApp'], ['Visited', 'done', 'Marked visited · feedback form sent']] },
@@ -46,7 +47,10 @@ window.TYPES = (() => {
         { t: 'upcoming', c: ['Manpreet Kaur', 'Tower A · 702', 'Tomorrow 11 AM', 'You'], a: [['Send reminder', null, 'Reminder scheduled for tomorrow 9 AM']] },
         { t: 'upcoming', c: ['Neeraj Bhalla', 'Urban Estate Plot 14', 'Sat 4 PM', 'Anjali'], a: [['Send reminder', null, 'Reminder scheduled']] },
         { t: 'done', c: ['Amit Verma', 'Tower A · 702', 'Yesterday', 'Ravi'], a: [['Book unit', null, 'Booking form sent on WhatsApp']] },
-        { t: 'noshow', c: ['Deepak Jain', 'Skyline Heights · 3BHK', '18 Dec', 'Anjali'], a: [['Reschedule', 'upcoming', 'New slot offered on WhatsApp']] }
+        { t: 'noshow', c: ['Deepak Jain', 'Skyline Heights · 3BHK', '18 Dec', 'Anjali'], a: [['Reschedule', 'upcoming', 'New slot offered on WhatsApp']] },
+        { t: 'pay', c: ['Amit Verma', 'Tower A · 702 · token', '24 Dec', '₹2,00,000'], a: [['Send reminder', null, 'Reminder + UPI link sent on WhatsApp'], ['Mark received', 'paid', 'Payment recorded · receipt sent on WhatsApp']] },
+        { t: 'pay', c: ['Sunita Bedi', 'Skyline · 3BHK · slab 5 demand', '28 Dec', '₹11,20,000'], a: [['Send demand letter', null, 'Demand letter + bank details sent on WhatsApp'], ['Mark received', 'paid', 'Payment recorded · receipt sent on WhatsApp']] },
+        { t: 'pay', c: ['Rohit Malhotra', 'Green Valley · Tower B · 903 · loan part', '2 Jan', '₹18,50,000'], chip: ['Loan pending', 'neu'], a: [['Ask for loan status', null, 'Asked buyer for the bank sanction letter'], ['Mark received', 'paid', 'Payment recorded · receipt sent on WhatsApp']] }
       ]
     }
   };
