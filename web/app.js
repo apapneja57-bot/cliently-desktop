@@ -15,6 +15,7 @@ const KBD = isMac ? '⌘K' : 'Ctrl K';
 
 /* ---------- icons ---------- */
 const P = {
+  menu:'<path d="M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01" stroke-width="3"/>', mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', bin:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>', gift:'<path d="M3 10h18v4H3zM5 14h14v7H5zM12 10v11M12 10c-2-3-6-3-6-1s4 1 6 1zm0 0c2-3 6-3 6-1s-4 1-6 1z"/>', merge:'<path d="M6 3v6a6 6 0 0 0 6 6h6M6 21v-6M15 12l3 3-3 3"/>', lead:'<path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="4"/>', lang:'<path d="M4 5h8M8 3v2M5 9c1.5 3 4 5 7 6M11 5c-1 4-3.5 7-7 9M13 21l4-10 4 10M14.5 17h5"/>', bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/>', loc:'<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>', settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>', download:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>', upload:'<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>', print:'<path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/>', camera:'<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/>', pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>', play:'<path d="M7 5v14l12-7z"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>',
   home:'<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
   today:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>',
@@ -74,10 +75,11 @@ const NAV = () => {
   if (t.hasOrders) sell.push('orders');
   if (t.special) sell.push(t.special.key);
   sell.push('products', 'billing');
-  const L = [[null, ['home', 'today', 'inbox', 'apps']], ['Sell', sell], ['Grow', ['campaigns', 'website', 'reviews', 'automations', 'reports']], ['Team', ['team']]];
+  const apt = ['clinic', 'edu', 'realty', 'services', 'travel'].includes(S.biz);
+  const L = [[null, apt ? ['home', 'today', 'cal', 'inbox'] : ['home', 'today', 'inbox']], ['Sell', sell], ['More', [...(apt ? [] : ['cal']), 'apps', 'reports', 'campaigns', 'automations', 'website', 'reviews', 'team']]];
   return typeof canPage === 'function' && !isOwner() ? L.map(g => [g[0], g[1].filter(canPage)]).filter(g => g[1].length) : L;
 };
-const label = p => { const t = T(); return ({home:'Home', today:'Today', inbox:'Inbox', deals:t.deals, customers:t.cust, orders:'Orders', products:t.items, billing:'Billing', campaigns:'Campaigns', website:'Website', reviews:'Reviews', apps:'Apps', pricing:'Plans & billing', automations:'Automations', reports:'Reports', team:'Team', settings:'Settings', security:'Security & privacy', myday:'My day'})[p === 'home' && typeof isOwner === 'function' && !isOwner() ? 'myday' : p] || (t.special && t.special.key === p ? t.special.label : p); };
+const label = p => { const t = T(); return ({home:'Home', today:'Today', inbox:'Inbox', deals:t.deals, customers:t.cust, orders:'Orders', products:t.items, billing:'Billing', campaigns:'Campaigns', website:'Website', reviews:'Reviews', apps:'Apps', pricing:'Plans & billing', automations:'Automations', reports:'Reports', team:'Team', settings:'Settings', security:'Security & privacy', myday:'My day', cal:'Calendar'})[p === 'home' && typeof isOwner === 'function' && !isOwner() ? 'myday' : p] || (t.special && t.special.key === p ? t.special.label : p); };
 const navIcon = p => (T().special && T().special.key === p) ? T().special.icon : p === 'website' ? 'web' : p === 'reviews' ? 'star' : p;
 /* the greeting changes with the time of day */
 function greetNow() {
@@ -89,6 +91,7 @@ function greetNow() {
   return `<span class="greet"><span class="gi" style="--gc:${g[2]}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg></span><b>${esc(g[0])}${who ? ', ' + esc(who) : ''}</b><span class="gd">· ${esc(day)}</span></span>`;
 }
 const SUBS = {
+  cal:'Appointments, visits and follow-ups by day',
   home:'', security:'Your login, devices and data', myday:'', today:'Your follow-ups, calls and to-dos in one list', inbox:'WhatsApp, Instagram and Gmail in one place',
   deals:'Sorted by how likely each one is to say yes', customers:'Who comes back, how often, and who is slipping away', orders:'From confirmation to delivery and returns',
   products:'Catalogue, prices, stock and GST', products_realty:'Units, prices and availability', products_edu:'Courses, fees and seats', products_clinic:'Services, fees and GST', products_services:'Services, fees and GST', products_travel:'Packages, prices and seats', billing:'GST invoices, quotes and payment links', campaigns:'Send offers to the right group on WhatsApp',
@@ -108,6 +111,7 @@ function fresh() {
     menu:null, drawer:null, modal:null, form:{}, osel:{}, appSel:null, plan:'trial', trialUsed:0, billCycle:'monthly', calcUsers:3, ga:{on:false, prop:null}, int:{razorpay:false, ship:false, shopify:false, gbp:false, gst:true, pin:true}, rv:clone(REVIEWS), palq:'', wonMonth:186000, todaySales:72400, target:90000, nread:false, gone:{},
     seq:{inv:148, qt:32, ord:4841}, banner:true, empty:false, profile:{name:'', gstin:'', addr:'', upi:'', owner:'Owner'},
     conn:{gmail:false, wa:false, ig:false, calls:false, web:true, razorpay:true, ship:true, twoStep:true, applock:true, alerts:true},
+    appts:null, bin:[], leadKey:'',
     lang:'English', aiName:'Cliently', ai:{open:false, msgs:[], busy:false, mode:null}
   };
 }
@@ -342,6 +346,54 @@ function heroSpark(pT) {
   return `<svg class="hspark" viewBox="0 0 ${W} ${H + 18}" preserveAspectRatio="none" aria-label="Sales through today against yesterday"><path d="${path(yd)}" fill="none" stroke="#3F3F46" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><path d="${path(td)} L${x(last)} ${H} L0 ${H}Z" fill="url(#hsg)"/><defs><linearGradient id="hsg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FAFAFA" stop-opacity=".10"/><stop offset="1" stop-color="#FAFAFA" stop-opacity="0"/></linearGradient></defs><path class="${animOn ? 'line' : ''}" d="${path(td)}" fill="none" stroke="#FAFAFA" stroke-width="1.8" vector-effect="non-scaling-stroke"/><circle cx="${x(last)}" cy="${y(td[last])}" r="3.5" fill="#FAFAFA"/><path d="M0 ${y(90)}H${W}" stroke="#2A2A30" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/><text x="${W}" y="${y(90) - 5}" text-anchor="end" fill="#52525B" font-size="10">target</text><text x="0" y="${H + 15}" fill="#52525B" font-size="10">9 AM</text><text x="${x(last)}" y="${H + 15}" text-anchor="middle" fill="#A1A1AA" font-size="10">now</text><text x="${W}" y="${H + 15}" text-anchor="end" fill="#52525B" font-size="10">10 PM</text></svg>`;
 }
 const V = {};
+
+/* ---------- Premium Home: today's brief, target ring, quick actions, live activity, and boxes you can arrange ---------- */
+const HOMEB = () => [['brief', 'Today at a glance'], ['wishes', 'Birthdays & wishes'], ['dayend', 'Day-end summary'], ['hero', T().hasOrders !== false ? 'Sales today' : 'Today'], ['todos', 'Needs you today'], ['kpis', 'Key numbers'], ['charts', 'Sales chart and sources'], ['noticed', S.aiName + ' noticed'], ['messages', 'Messages'], ['more', 'Calls, top items and team']];
+function homeOrder() { const all = HOMEB().map(x => x[0]); const o = ((LS.get('homeLayout') || {}).order || []).filter(k => all.includes(k)); all.forEach(k => { if (!o.includes(k)) o.splice(k === 'brief' ? 0 : o.length, 0, k); }); return o; }
+function homeBlocks(html) {
+  const parts = {}; html.split(/<!--B:(\w+)-->/).forEach((x, i, a) => { if (i % 2) parts[x] = a[i + 1]; });
+  parts.brief = briefHTML(); parts.wishes = wishesHTML();
+  parts.dayend = isOwner() && new Date().getHours() >= 18 ? `<section class="card pad dayend"><span class="ico-s">${I('wa', 18)}</span><div style="flex:1;min-width:0"><b>Your day-end summary is ready</b><p class="sub" style="margin:2px 0 0;font-size:13px">Sales, orders, payments and follow-ups — send it to your WhatsApp in one tap.</p></div><button class="btn sm" data-act="daySum">See summary</button></section>` : '';
+  const hide = (LS.get('homeLayout') || {}).hide || [];
+  return homeOrder().filter(k => !hide.includes(k) && parts[k]).map(k => `<div class="hblk" data-blk="${k}">${parts[k]}</div>`).join('') + `<div class="hcust"><button class="ghost sm" data-act="homeCust">${I('settings', 14)} Arrange Home</button></div>`;
+}
+function todayLine() {
+  const t = T(), store = S.biz === 'store', bits = [];
+  if (S.empty) return 'Your day starts here — add a customer, an order or a bill and this fills up by itself.';
+  const od = (S.orders || []).filter(o => o.date === 'Today').length, cod = store ? codCount() : 0, overdue = (S.invoices || []).filter(i => i.status === 'overdue').length, un = unreadAll(), fu = tasksOpen();
+  bits.push(`<b>${inr(S.todaySales)}</b> so far${od ? ` from <a data-go="orders">${pl(od, 'order', 'orders')}</a>` : ''} — <span class="up">12% more</span> than yesterday.`);
+  const need = [];
+  if (cod) need.push(`<a data-go="orders" data-tab="confirm">${pl(cod, 'COD order needs', 'COD orders need')} a yes</a>`);
+  if (un) need.push(`<a data-go="inbox">${pl(un, 'chat is', 'chats are')} waiting</a>`);
+  if (overdue) need.push(`<a data-go="billing">${pl(overdue, 'payment is', 'payments are')} overdue</a>`);
+  if (fu) need.push(`<a data-go="today">${pl(fu, 'follow-up', 'follow-ups')} due</a>`);
+  if (need.length) bits.push(need.length === 1 ? need[0][0].toUpperCase() + need[0].slice(1) + '.' : need.slice(0, -1).join(', ') + ' and ' + need.slice(-1) + '.');
+  else bits.push('Nothing urgent — a good time to message old customers.');
+  return bits.join(' ');
+}
+function feedItems() {
+  const cn = id => (S.customers.find(c => c.id === id) || {}).name || '';
+  const L = [];
+  if (['wa', 'ig', 'gmail'].some(c => S.conn[c])) (S.convos || []).slice(0, 6).forEach(c => { const m = (c.msgs || []).filter(x => x.them).slice(-1)[0]; if (m) L.push({k:'c' + c.id + (c.msgs || []).length, ic:{wa:'wa', ig:'ig', mail:'mail'}[c.ch] || 'inbox', t:`<b>${esc(c.name || cn(c.cust))}</b> ${c.ch === 'mail' ? 'emailed' : 'messaged'}: “${esc((m.text || '').slice(0, 46))}${(m.text || '').length > 46 ? '…' : ''}”`, w:c.time || '', go:'inbox'}); });
+  (S.orders || []).filter(o => o.date === 'Today').slice(0, 3).forEach(o => L.push({k:'o' + o.id + o.status, ic:'orders', t:`New order <b>${esc(o.id)}</b> · ${inr(o.amt)} from ${esc(o.custName || cn(o.cust))}`, w:'Today', go:'orders'}));
+  (S.invoices || []).filter(i => i.status === 'paid').slice(0, 2).forEach(i => L.push({k:'p' + i.id, ic:'billing', t:`<b>${inr(i.amt)}</b> received from ${esc(i.custName || cn(i.cust))}`, w:i.date || '', go:'billing'}));
+  (S.feedNew || []).forEach(x => L.unshift(x));
+  return L.slice(0, 5);
+}
+function briefHTML() {
+  const pT = S.target ? Math.min(100, Math.round(S.todaySales / S.target * 100)) : 0, C = 2 * Math.PI * 42, off = C * (1 - pT / 100);
+  const seen = S.feedSeen || (S.feedSeen = {}), items = feedItems(), t = T();
+  const qa = [...(t.hasOrders ? [['order', 'orders', 'New order']] : [[ 'deal', 'deals', 'New ' + t.one.toLowerCase()]]), ['customer', 'customers', 'Add ' + t.cust.replace(/s$/, '').toLowerCase()], ['invoice', 'billing', 'New bill'], ['task', 'today', 'Follow-up']];
+  const html = `<section class="card brief${R(0)}">
+  <div class="br-main"><div class="br-tag">${I('ai', 14)} Today at a glance</div><p class="br-line">${todayLine()}</p>
+    <div class="br-qa">${qa.map(q => `<button class="qa" data-act="newDrawer" data-arg="${q[0]}">${I(q[1], 15)}<span>${esc(q[2])}</span></button>`).join('')}<button class="qa ai" data-act="aiOpen">${I('ai', 15)}<span>Ask ${esc(S.aiName)}</span></button></div></div>
+  <button class="br-ring" data-go="reports" aria-label="${pT}% of today's target"><svg viewBox="0 0 100 100" width="118" height="118"><circle cx="50" cy="50" r="42" class="rt"/><circle cx="50" cy="50" r="42" class="rv ${pT >= 100 ? 'done' : ''}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C.toFixed(1)}" data-off="${off.toFixed(1)}"/></svg><span class="rn"><b class="pr">${pT}%</b><small>of ${inr(S.target || 0)}</small></span><span class="rl">Today’s target</span></button>
+  <div class="br-feed"><div class="br-tag"><i class="livedot"></i> Live</div>${items.length ? items.map((x, i) => `<button class="fd ${seen[x.k] ? '' : 'new'}" data-go="${x.go}" style="animation-delay:${i * 60}ms"><span class="fi">${I(x.ic, 14)}</span><span class="ft">${x.t}</span><span class="fw">${esc(x.w)}</span></button>`).join('') : '<p class="sub" style="margin:6px 0 0">New chats, orders and payments appear here as they happen.</p>'}</div>
+</section>`;
+  items.forEach(x => { seen[x.k] = 1; });
+  return html;
+}
+
 V.home = () => {
   const t = T(), store = S.biz === 'store';
   const tc = [2,4,5,3,6,4,2,3,4,3,2], th = ['9a','10','11','12','1p','2','3','4','5','6','7'];
@@ -367,27 +419,27 @@ V.home = () => {
     ['Calls today', 38, '6 missed', 'bad', 'Avg. talk 3m 12s', 'today']
   ].map(live) : t.kpis.map(live);
   const ins = S.empty ? [] : store ? [['call', 'Kunal Shah used to order every month. It has been 64 days.', 'Send a win-back', null, 'c8'], ['products', 'Black tee sold out after 288 sales in 30 days. 3 people asked for it this week.', 'Restock now', 'products'], ['wa', 'COD orders come back undelivered about 5× more than prepaid ones in your store.', 'See COD orders', 'orders']] : t.insights;
-  return `
+  const html = `<!--B:hero-->
 <section class="card hero${R(0)}">
 <div class="hero-l"><div class="lbl">${P ? P.todayLabel : 'Sales today'}</div><div class="hero-n">${inr(S.todaySales)}</div>
 <div class="hero-meta">${S.empty ? '' : '<span class="up">↑ 12%</span> vs yesterday <span class="dotsep"></span> '}${pT}% of ${inr(S.target)} target</div>
 ${S.empty ? '<p class="sub" style="margin:14px 0 0">Your sales show up here as soon as you add your first order or invoice.</p>' : heroSpark(pT)}</div>
 <div class="hero-r">${tiles.map((x, i) => `<button class="stat${R(60 + i * 40)}" data-go="${x[4]}" ${x[5] ? `data-tab="${x[5]}"` : ''}><span class="sl">${esc(x[0])}</span><b>${x[1]}</b><small class="tone-${x[3]}">${x[2]}</small></button>`).join('')}</div></section>
-<section class="card pad${R(120)}" style="display:flex;flex-direction:column;gap:6px"><div class="hd" style="margin-bottom:6px"><h2>Needs you today</h2><span class="sub">${pl(todos().length, 'thing', 'things')}</span></div><div class="todos" id="homeSteps">${homeSteps()}</div></section>
-<div class="hd" style="margin-top:6px"><h2 style="font-size:18px">Key numbers</h2><button class="ghost sm" data-go="reports">Full report ${I('chev', 14, 2)}</button></div>
+<!--B:todos--><section class="card pad${R(120)}" style="display:flex;flex-direction:column;gap:6px"><div class="hd" style="margin-bottom:6px"><h2>Needs you today</h2><span class="sub">${pl(todos().length, 'thing', 'things')}</span></div><div class="todos" id="homeSteps">${homeSteps()}</div></section>
+<!--B:kpis--><div class="hd" style="margin-top:6px"><h2 style="font-size:18px">Key numbers</h2><button class="ghost sm" data-go="reports">Full report ${I('chev', 14, 2)}</button></div>
 <div class="grid kpis k6">${kp.map((k, i) => kpi(k[0], k[1], k[2], k[3], k[4], 160 + i * 40, k[5], k[6])).join('')}</div>
-<div class="row2">${chartHTML()}
+<!--B:charts--><div class="row2">${chartHTML()}
 <section class="card pad${R(260)}" style="flex:1 1 300px;display:flex;flex-direction:column;gap:16px">
 <div class="hd"><h2>Where ${store ? 'sales come' : 'business comes'} from</h2><span class="sub">This month</span></div>
 ${(store ? [['WhatsApp',42,'#4ADE80'],['Instagram',27,'#F472B6'],['Website',21,'#C4B5FD'],['Calls',10,'#FBBF24']] : S.biz === 'realty' ? [['99acres',31,'#C4B5FD'],['MagicBricks',26,'#93C5FD'],['WhatsApp',22,'#4ADE80'],['Walk-ins & calls',21,'#FBBF24']] : S.biz === 'mfg' || S.biz === 'whole' ? [['Calls',34,'#FBBF24'],['WhatsApp',29,'#4ADE80'],['IndiaMART',22,'#C4B5FD'],['Email',15,'#93C5FD']] : [['WhatsApp',38,'#4ADE80'],['Instagram',31,'#F472B6'],['Calls',19,'#FBBF24'],['Website',12,'#C4B5FD']]).map((s, i) => `<div style="display:flex;flex-direction:column;gap:7px"><div class="hd" style="font-size:13px"><span style="color:var(--soft)">${s[0]}</span><span><b>${lakh(SUMR() * s[1] / 100)}</b> <span class="sub">${s[1]}%</span></span></div><div class="bar"><i style="width:${S.empty ? 0 : s[1] * 2}%;background:${s[2]};animation-delay:${i * 80}ms"></i></div></div>`).join('')}
 <p class="note" style="margin-top:auto">Tap any number above to see the list behind it.</p></section></div>
-<section class="card pad${R(320)}" style="display:flex;flex-direction:column;gap:12px">
+<!--B:noticed--><section class="card pad${R(320)}" style="display:flex;flex-direction:column;gap:12px">
 <div class="hd"><h2 style="display:flex;align-items:center;gap:8px">${I('ai', 18)} ${esc(S.aiName)} noticed</h2><button class="ghost sm" data-act="aiOpen">Ask ${esc(S.aiName)}</button></div>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px">${ins.length ? '' : '<p class="sub" style="margin:0">Tips show up here once you have a few days of your own data.</p>'}${ins.map(x => `<div class="insight">${icoBox(x[0], 30)}<div><p>${esc(x[1])}</p><button class="ghost sm" ${x[4] ? `data-act="openCust" data-arg="${x[4]}"` : `data-go="${x[3]}"`}>${esc(x[2])}</button></div></div>`).join('')}</div>
 </section>
-<div class="hd" style="margin-top:4px"><h2 style="font-size:18px">Messages</h2><button class="ghost" data-go="inbox">Open inbox ${I('chev', 14, 2)}</button></div>
+<!--B:messages--><div class="hd" style="margin-top:4px"><h2 style="font-size:18px">Messages</h2><button class="ghost" data-go="inbox">Open inbox ${I('chev', 14, 2)}</button></div>
 <div class="boxes">${boxHTML('wa', 380)}${boxHTML('ig', 420)}${boxHTML('mail', 460)}</div>
-<div class="row2">
+<!--B:more--><div class="row2">
 ${CALLS() && !S.empty ? `<section class="card pad${R(480)}" style="flex:1 1 300px;display:flex;flex-direction:column;gap:16px">
 <div class="hd" style="align-items:flex-start"><div><div class="lbl">Calls today</div><div class="big" style="margin-top:4px">${CALLS()[0]} <span class="sub" style="font-size:13px;letter-spacing:0">· ${CALLS()[0] - CALLS()[1]} answered</span></div></div>${icoBox('call')}</div>
 <div class="vbars">${tc.map((v, i) => `<div><i class="${v === 6 ? 'pk' : ''}" title="${v} calls" style="height:${Math.round(v / 6 * 100)}%;animation-delay:${i * 40}ms"></i>${th[i]}</div>`).join('')}</div>
@@ -402,6 +454,7 @@ ${top.map((p, i) => `<div style="display:flex;flex-direction:column;gap:7px"><di
 ${S.team.map(m => { const p = m.target ? Math.round(m.revenue / m.target * 100) : 0; return `<div class="who"><span class="av" style="${m.av}">${esc(m.ini)}</span><div style="flex:1"><b style="font-size:13px">${esc(m.name)}</b><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100, p)}%;background:var(--ok)"></i></div></div><span class="sub" style="min-width:42px;text-align:right">${p}%</span></div>`; }).join('')}
 <p class="note">Progress to each person's monthly target.</p></section></div>
 `;
+  return homeBlocks(html);
 };
 
 /* ---------- TODAY ---------- */
@@ -465,7 +518,7 @@ function dealCard(d) {
   <div style="display:flex;flex-direction:column;gap:6px"><div class="hd sub"><span style="display:flex;align-items:center;gap:5px">Chance of a yes <button class="qmark" data-act="heatInfo" aria-label="How is this worked out?">${I('info', 13)}</button></span><b style="color:${lane}">${d.heat}%</b></div><div class="heat"><i style="width:${d.heat}%;background:${lane}"></i></div></div>
   <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--soft)">${I('chev', 13, 2)} <span class="wrap">Next: ${esc(d.step)}</span></div>
   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="chip ${chipCls(d.src)}">${CH[d.src] || 'Website'}</span>${d.idle >= 5 ? `<span class="cold">${I('snow', 13)} ${d.idle} days quiet</span>` : `<span class="sub">${ago(d.idle)} · ${esc(d.owner)}</span>`}</div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="ghost sm" data-act="dealPing" data-arg="${d.id}">${I(ch, 14)} ${act}</button><button class="btn sm green" data-act="dealWin" data-arg="${d.id}">${I('check', 14, 2.6)} ${esc(WIN[S.biz])}</button><button class="ghost sm" data-act="dealMark lost" data-arg="${d.id}">Mark lost</button></div></div>`;
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="ghost sm" data-act="dealPing" data-arg="${d.id}">${I(ch, 14)} ${act}</button><button class="btn sm green" data-act="dealWin" data-arg="${d.id}">${I('check', 14, 2.6)} ${esc(WIN[S.biz])}</button><button class="ghost sm" data-act="dealMark lost" data-arg="${d.id}">Mark lost</button><button class="ghost sm icon" data-act="dealDel" data-arg="${d.id}" aria-label="Delete" title="Delete">${I('bin', 14)}</button></div></div>`;
 }
 V.deals = () => {
   const t = T(), list = S.deals.filter(d => S.dtab === 'all' || (S.dtab === 'mine' && d.owner === 'You') || (S.dtab === 'cold' && d.idle >= 5));
@@ -496,7 +549,7 @@ V.customers = () => {
 ${Object.entries(SEGT()).map(([k, s], i) => `<button class="seg ${S.seg === k ? 'on' : ''}${R(40 + i * 40)}" data-act="seg" data-arg="${k}"><span class="hd"><b>${s.n}</b><span class="dot" style="background:${s.c}"></span></span><span class="big">${counts[k] || 0}</span><p>${s.hint} · <span style="color:var(--soft)">${s.act}</span></p></button>`).join('')}
 </div>
 <div class="hd" style="flex-wrap:wrap"><label class="sbtn" style="flex:1 1 260px;max-width:420px;background:#0C0C0E;height:44px">${I('search', 16)}<input id="cq" aria-label="Search" placeholder="Search name, city or phone…" value="${esc(S.cq)}" style="flex:1;border:0;background:none;outline:none;font-size:16px;color:var(--ink)"></label>
-<div style="display:flex;gap:8px;flex-wrap:wrap">${S.seg !== 'all' ? `<button class="ghost" data-act="campaignFor" data-arg="${S.seg}">${I('campaigns', 15)} Message these ${counts[S.seg] || 0}</button>` : ''}<button class="btn" data-act="newDrawer" data-arg="customer">${I('plus', 15, 2.4)} Add</button></div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">${S.seg !== 'all' ? `<button class="ghost" data-act="campaignFor" data-arg="${S.seg}">${I('campaigns', 15)} Message these ${counts[S.seg] || 0}</button>` : ''}<button class="ghost" data-act="impOpen">${I('doc', 15)} Import</button><button class="ghost" data-act="mergeOpen">${I('merge', 15)} Duplicates</button><button class="btn" data-act="newDrawer" data-arg="customer">${I('plus', 15, 2.4)} Add</button></div></div>
 <section class="card${R(120)}" style="padding:8px"><div class="scroll"><table class="stack"><thead><tr><th style="width:30%">Name</th><th>Group</th><th class="num">${PK() ? PK().custWord.visits : 'Orders'}</th><th class="num">${PK() ? PK().custWord.spent : 'Spent'}</th><th>${PK() ? PK().custWord.last : 'Last order'}</th><th>Came from</th></tr></thead><tbody id="ctb">${custRows()}</tbody></table></div></section>
 <p class="note">Groups update by themselves from how recently, how often and how much each person ${S.biz === 'store' ? 'buys' : 'comes back'}. Tap anyone to see their history.</p>`;
 };
@@ -786,19 +839,60 @@ const CHATINTS = [
   {k:'calls', n:'Business calls', ic:'call', chat:true, how:'oauth', prov:'the Cliently phone app', grp:'Chats & calls', d:'Calls and missed calls from your phone, matched to customers.', cost:'Free', noacc:'Install the Cliently app on your phone and allow call logs.', after:'Calls now show on Home and Today.', steps:[['Install the Cliently app', ''], ['Allow call logs', ''], ['Done', '']]},
   {k:'ga', n:'Google Analytics', ic:'web', ga:true, how:'oauth', prov:'Google', grp:'Grow', d:'Website visitors, where they come from and what they look at.', cost:'Free', noacc:'Need to set it up first? Open Website → “How do I set it up?”.', after:'Visitor numbers are on the Website page.', steps:[['Tap Continue', ''], ['Pick your Gmail and Allow', ''], ['Pick your website', '']]}
 ];
+
+/* ---------- Leads that come in by themselves (IndiaMART, JustDial, ad forms, website form) ---------- */
+const LEADSRC = {indiamart:'IndiaMART', justdial:'JustDial', metalead:'Ad form', webform:'Website form'};
+function leadStat(k) { const L = (S.deals || []).filter(d => d.src === k), today = L.filter(d => d.idle === 0).length; return [`${pl(L.length, 'enquiry', 'enquiries')} · ${today} today`, [['Enquiries', L.length], ['Today', today], ['Not called yet', L.filter(d => d.stage === 'New').length]]]; }
+function leadItems(k) { return ['Latest enquiries', (S.deals || []).filter(d => d.src === k).slice(0, 6).map(d => [d.name, d.what, d.phone || '', `data-go="deals"`])]; }
+/* the link a lead source posts to: made once per business; on the real server it is a long random address */
+function leadLink() {
+  if (Cl.real && AUTH && Cl.leadLink) {                       /* real server: a secret link made by the server (it keeps only a fingerprint of it) */
+    if (S.leadUrl) return S.leadUrl;
+    if (!leadBusy) { leadBusy = true; Cl.leadLink(AUTH.token, AUTH.bizId).then(r => { S.leadUrl = r.url; scheduleSync(); modal(); }).catch(() => toast('Couldn’t make your lead link — check the internet')).finally(() => { leadBusy = false; }); }
+    return 'Making your private link…';
+  }
+  if (!S.leadKey) { S.leadKey = Vt.code(20).toLowerCase(); scheduleSync && scheduleSync(); } return 'https://api.cliently.in/lead/' + S.leadKey;
+}
+let leadBusy = false;
+function leadForm() { const u = leadLink(); return `<form action="${u}" method="post" style="display:grid;gap:10px;max-width:420px;font-family:system-ui,sans-serif">
+  <input name="name" placeholder="Your name" required style="padding:12px;border:1px solid #ccc;border-radius:10px">
+  <input name="phone" placeholder="Mobile number" required inputmode="tel" style="padding:12px;border:1px solid #ccc;border-radius:10px">
+  <textarea name="message" placeholder="What do you need?" rows="3" style="padding:12px;border:1px solid #ccc;border-radius:10px"></textarea>
+  <input name="website" style="display:none" tabindex="-1" autocomplete="off">
+  <button style="padding:12px;border:0;border-radius:10px;background:#111;color:#fff;font-weight:600">Send enquiry</button>
+</form>`; }
+/* a new lead becomes an enquiry (and a customer if the number is new) */
+function addLead(m) {
+  const t = T(), id = 'd' + Date.now() + Math.random().toString(36).slice(2, 5), name = (m.name || 'New enquiry').slice(0, 80);
+  const d = {id, name, what:(m.product || m.text || 'Asked for details').slice(0, 120), src:m.src || 'webform', value:+m.value || 0, heat:70, idle:0, step:'Call back today', owner:'Unassigned', stage:'New', phone:m.phone || '', email:m.email || '', city:m.city || '', note:m.text || '', fresh:1};
+  S.deals = [d, ...(S.deals || [])];
+  if (m.phone && !(S.customers || []).some(c => (c.phone || '').replace(/\D/g, '').slice(-10) === String(m.phone).replace(/\D/g, '').slice(-10))) S.customers.unshift({id:'c' + Date.now(), name, ini:initials(name), city:m.city || '', phone:m.phone, ch:'web', orders:0, spent:0, last:0, av:'background:#1E1E23;color:#FAFAFA', tags:[LEADSRC[m.src] || 'Lead'], note:m.text || ''});
+  (S.feedNew = S.feedNew || []).unshift({k:'l' + id, ic:'lead', t:`New enquiry from <b>${esc(name)}</b> · ${esc(LEADSRC[m.src] || 'Lead')}`, w:'now', go:'deals'});
+  S.feedNew = S.feedNew.slice(0, 3);
+  return d;
+}
+const SAMPLE_LEADS = {indiamart:[['Rakesh Gupta', '500 pcs printed tees for a school', 'Ludhiana', '+91 98XXX XX311'], ['Sunita Enterprises', 'Hoodies — 200 pcs, need rate', 'Delhi', '+91 99XXX XX720']], justdial:[['Harpreet Kaur', 'Wants bulk winter wear for a store', 'Jalandhar', '+91 97XXX XX455']], metalead:[['Neha Verma', 'Filled “Get price list” form', 'Mohali', '+91 98XXX XX812']], webform:[['Arjun Malhotra', 'Corporate jackets for 40 staff', 'Chandigarh', '+91 99XXX XX093']]};
+
+const LEADINTS = [
+  {k:'indiamart', n:'IndiaMART', ic:'lead', how:'link', grp:'Leads', d:'Every IndiaMART buy enquiry lands in Enquiries by itself — name, number, product and message.', cost:'Free with your IndiaMART seller plan', after:'New IndiaMART enquiries now show up in Enquiries within a minute.', where:'IndiaMART Seller → Lead Manager → Settings → <b>CRM integration (Push API)</b>', steps:[['Copy your Cliently lead link', 'It is made only for your business.'], ['Open IndiaMART Seller', 'Go to <b>Lead Manager → Settings → CRM integration</b>.'], ['Paste the link and save', 'Send a test lead — it shows up here in a minute.']]},
+  {k:'justdial', n:'JustDial', ic:'lead', how:'link', grp:'Leads', d:'JustDial enquiries come straight into Enquiries, so nobody waits for a call back.', cost:'Free with your JustDial listing', after:'New JustDial enquiries now show up in Enquiries.', where:'JustDial → My Business → <b>Lead settings → Send leads to URL</b> (ask your JustDial manager to turn it on)', steps:[['Copy your Cliently lead link', 'It is made only for your business.'], ['Open JustDial lead settings', 'My Business → Lead settings → Send leads to URL. Your JustDial manager can switch it on.'], ['Paste the link', 'New enquiries appear here.']]},
+  {k:'metalead', n:'Facebook & Instagram lead forms', ic:'campaigns', how:'oauth', prov:'Meta', grp:'Leads', d:'People who fill your ad forms on Facebook or Instagram become enquiries instantly.', cost:'Free', noacc:'Use the Facebook page that runs your ads.', after:'Lead form entries now come into Enquiries.', steps:[['Tap Continue', ''], ['Pick your Facebook page', ''], ['Tap Allow', '']]},
+  {k:'webform', n:'Enquiry form for your website', ic:'web', how:'link', form:true, grp:'Leads', d:'Put a ready-made enquiry form on any website. Every enquiry comes into Cliently.', cost:'Free', after:'Website enquiries now come into Enquiries.', where:'Paste the code into your website (Wix, WordPress, Shopify or any HTML page).', steps:[['Copy the form code', ''], ['Paste it on your website', ''], ['Enquiries come in here', '']]}
+];
 const GRP = {razorpay:'Money', ship:'Orders & shipping', shopify:'Orders & shipping', gbp:'Grow', gst:'Tools', pin:'Tools'};
-const ALLAPPS = () => [...CHATINTS, ...INTS.map(x => Object.assign({grp:GRP[x.k]}, x))].filter(x => x.k !== 'ship' || T().hasOrders || S.int.ship).filter(x => x.k !== 'shopify' || S.biz === 'store' || S.int.shopify);
-const appOf = k => ALLAPPS().find(x => x.k === k) || CHATINTS.concat(INTS).find(x => x.k === k);
+const ALLAPPS = () => [...CHATINTS, ...INTS.map(x => Object.assign({grp:GRP[x.k]}, x)), ...LEADINTS].filter(x => x.k !== 'ship' || T().hasOrders || S.int.ship).filter(x => x.k !== 'shopify' || S.biz === 'store' || S.int.shopify);
+const appOf = k => ALLAPPS().find(x => x.k === k) || CHATINTS.concat(INTS, LEADINTS).find(x => x.k === k);
 const extraOn = () => ALLAPPS().filter(a => !a.chat && !a.always && isOn(a)).length;
 function canConnect(k) { const x = appOf(k); if (!x || S.plan !== 'starter' || x.chat || x.always || isOn(x) || extraOn() < 2) return true; S.modal = {type:'confirm', title:'Starter includes 2 extra apps', body:'WhatsApp, Instagram and Gmail are always included. You already use 2 extra apps — Growth connects every app: payments, shipping, Shopify, reviews and your website.', ok:'See Growth'}; pendingOk = () => ACT.checkout('growth'); modal(); return false; }
 const isOn = x => x.always || (x.chat ? S.conn[x.k] !== false : x.ga ? S.ga.on : !!S.int[x.k]);
-function setOn(k, v) { const x = appOf(k); if (x.chat) S.conn[k] = v; else if (x.ga) S.ga = v ? {on:true, prop:'yourstore.in · G-8XK2Q7RL'} : {on:false, prop:null}; else S.int[k] = v; }
+function setOn(k, v) { const x = appOf(k); if (v && k === 'metalead' && !S.int.metalead && !AUTH) setTimeout(() => { (SAMPLE_LEADS.metalead || []).forEach(l => addLead({src:'metalead', name:l[0], product:l[1], city:l[2], phone:l[3]})); soft(); }, 50); if (x.chat) S.conn[k] = v; else if (x.ga) S.ga = v ? {on:true, prop:'yourstore.in · G-8XK2Q7RL'} : {on:false, prop:null}; else S.int[k] = v; }
 function appStat(k) {
   const cv = ch => S.convos.filter(c => c.ch === ch), un = ch => cv(ch).reduce((a, c) => a + c.unread, 0);
   return ({
     wa:[`${cv('wa').length} chats · ${un('wa')} unread`, [['Chats', cv('wa').length], ['Unread', un('wa')], ['Offers sent', '1,240']]],
     ig:[`${cv('ig').length} DMs · ${un('ig')} unread`, [['DMs', cv('ig').length], ['Unread', un('ig')], ['Story replies', 18]]],
     gmail:[`${cv('mail').length} emails · ${un('mail')} unread`, [['Emails', cv('mail').length], ['Unread', un('mail')], ['Avg. reply', '1h 20m']]],
+    indiamart:leadStat('indiamart'), justdial:leadStat('justdial'), metalead:leadStat('metalead'), webform:leadStat('webform'),
     calls:['38 calls today · 6 missed', [['Calls today', 38], ['Missed', 6], ['Avg. talk', '3m 12s']]],
     ga:[S.ga.on ? `${WEB.today} visitors today` : '', [['Visitors today', WEB.today], ['On site now', WEB.live], ['30 days', WSUM.toLocaleString('en-IN')]]],
     razorpay:['₹1.86L collected this month', [['Collected', '₹1.86L'], ['Links sent', 42], ['Paid', 37]]],
@@ -813,6 +907,7 @@ function appItems(k) {
   const conv = ch => S.convos.filter(c => c.ch === ch).slice(0, 5).map(c => { const p = convPerson(c), l = c.msgs[c.msgs.length - 1] || {text:''}; return [p.name, ch === 'mail' ? c.subject : l.text, c.time + (c.unread ? ' · ' + c.unread + ' new' : ''), `data-act="chatOpen" data-arg="${c.id}"`]; });
   return ({
     wa:['Latest chats', conv('wa')], ig:['Latest DMs', conv('ig')], gmail:['Latest emails', conv('mail')],
+    indiamart:leadItems('indiamart'), justdial:leadItems('justdial'), metalead:leadItems('metalead'), webform:leadItems('webform'),
     calls:['Recent calls', [['Karan Singh', 'Missed · new number', '11:42 AM', 'data-act="callBack" data-arg="Karan Singh"'], ['Rohit Mehta', 'Answered · 4m 10s', '10:58 AM', 'data-act="openCust" data-arg="c3"'], ['+91 97XXX XX018', 'Missed · unknown', '1:15 PM', 'data-act="callBack" data-arg="+91 97XXX XX018"'], ['Aman Traders', 'Answered · 6m 02s', '9:40 AM', 'data-act="openCust" data-arg="c1"']]],
     ga:['Where visitors come from', [['Google search', '38% of visitors', Math.round(WSUM * .38).toLocaleString('en-IN'), 'data-go="website"'], ['Instagram', '27% of visitors', Math.round(WSUM * .27).toLocaleString('en-IN'), 'data-go="website"'], ['WhatsApp links', '14% of visitors', Math.round(WSUM * .14).toLocaleString('en-IN'), 'data-go="website"']]],
     razorpay:['Latest payments', S.invoices.filter(i => i.status !== 'quote').slice(0, 5).map(i => [i.custName || cust(i.cust).name, i.id + ' · ' + (i.status === 'paid' ? 'Paid by UPI' : i.status === 'part' ? 'Part paid' : 'Not paid yet'), inr(i.status === 'part' ? i.paidAmt : i.amt), 'data-go="billing"'])],
@@ -1180,7 +1275,7 @@ V.settings = () => {
 <div class="who">${icoBox('laptop', 32)}<div style="flex:1"><b style="font-size:13px">MacBook · Chrome</b><small>Jalandhar · active now</small></div><span class="chip ok">This device</span></div>
 <div class="who">${icoBox('device', 32)}<div style="flex:1"><b style="font-size:13px">iPhone · Cliently app</b><small>Jalandhar · 2 hours ago</small></div><button class="ghost sm" data-act="toast" data-arg="iPhone signed out">Sign out</button></div></div></section>
 <section class="card pad${R(220)}" style="display:flex;flex-direction:column;gap:12px"><h2>Preferences</h2>
-<label class="fld">Language<select class="inp" data-pref="lang">${opt(['English','Hinglish','हिन्दी','ਪੰਜਾਬੀ'], S.lang)}</select></label>
+<label class="fld">Language<select class="inp" data-pref="lang">${opt(['English','Hinglish','हिन्दी'], S.lang)}</select></label>
 <label class="fld">Daily sales target (₹)<input class="inp" id="tgt" inputmode="numeric" value="${S.target}"></label>
 <div class="hd"><div><b style="font-size:13.5px">Morning summary</b><div class="sub">WhatsApp at 9 AM with yesterday's numbers</div></div><button class="sw ${C.alerts ? 'on' : ''}" data-act="tog" data-arg="alerts" aria-label="Morning summary" aria-pressed="${C.alerts}"><i></i></button></div></section>
 </div></div>`;
@@ -1222,7 +1317,9 @@ function drawerHTML() {
     <div class="insight">${I('ai', 18)}<div><p style="margin:0">${segOf(c) === 'risk' || segOf(c) === 'lost' ? `Last order ${ago(c.last).toLowerCase()}. A personal message with a small offer usually brings regulars back.` : segOf(c) === 'champ' ? 'One of your best buyers. Give early access to the next launch.' : segOf(c) === 'new' ? 'New here. A thank-you and a second-order offer builds the habit.' : 'A regular. Suggest something that goes with what they bought.'}</p></div></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="chatWith" data-arg="${c.id}">${I('wa', 15)} WhatsApp</button><button class="ghost sm" data-act="callBack" data-arg="${esc(c.name)}">${I('call', 15)} Call</button><button class="ghost sm" data-act="custTask" data-arg="${c.id}">${I('today', 15)} Follow-up</button>${t.hasOrders ? `<button class="ghost sm" data-act="newDrawer" data-arg="order" data-cust="${c.id}">${I('orders', 15)} Order</button>` : ''}<button class="ghost sm" data-act="custInv" data-arg="${c.id}">${I('billing', 15)} Invoice</button></div>
     <label class="fld">Private notes<textarea class="inp" id="custNote" data-cid="${c.id}" placeholder="Anything your team should know…">${esc(c.note)}</textarea></label>
-    <div><b style="font-size:13.5px">History</b><div class="tl-wrap" style="margin-top:12px">${events.map(e => `<div class="tl-i"><span class="d"></span><div style="min-width:0"><div class="wrap" style="color:var(--soft)">${esc(e[1])}</div><span class="sub">${esc(e[2])}</span></div></div>`).join('')}</div></div>`;
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><label class="fld" style="flex:1 1 150px">${I('gift', 13)} Birthday<input class="inp" type="date" id="cBday" data-cid="${c.id}" value="${mdToInput(c.bday)}"></label><label class="fld" style="flex:1 1 150px">Anniversary<input class="inp" type="date" id="cAnniv" data-cid="${c.id}" value="${mdToInput(c.anniv)}"></label></div>
+    <div><b style="font-size:13.5px">History</b><div class="tl-wrap" style="margin-top:12px">${events.map(e => `<div class="tl-i"><span class="d"></span><div style="min-width:0"><div class="wrap" style="color:var(--soft)">${esc(e[1])}</div><span class="sub">${esc(e[2])}</span></div></div>`).join('')}</div></div>
+    ${canPage('customers') ? `<button class="ghost sm danger-t" data-act="custDel" data-arg="${c.id}" style="align-self:flex-start">${I('bin', 14)} Delete ${esc(W().custOne)}</button>` : ''}`;
   } else if (d.type === 'ord') {
     const o = S.orders.find(x => x.id === d.id) || {}; const st = OST()[o.status] || ['', 'neu'], lt = lateOf(o), store = S.biz === 'store';
     const flowI = {confirm:0, packing:1, shipped:2, delivered:3}[o.status];
@@ -1296,6 +1393,11 @@ function modalHTML() {
     if (m.stage === 'done') return shell(`<div class="oauth-wait"><span class="okring">${I('check', 26, 3)}</span><b style="font-size:17px">${esc(x.n)} connected</b><p class="sub" style="margin:0;font-size:13.5px;max-width:340px">${esc(x.after || '')}</p></div>`);
     const head = `<div style="padding:22px 22px 4px;display:flex;gap:14px;align-items:flex-start">${icoBox(x.ic, 44)}<div style="min-width:0"><h2 style="font-size:19px">${on ? esc(x.n) : 'Connect ' + esc(x.n)}</h2><p class="sub" style="font-size:13.5px;margin:6px 0 0;color:var(--mute);line-height:1.5">${x.d}</p><span class="cost" style="margin-top:8px">${x.cost}</span></div></div>`;
     if (on && !x.always) return shell(head + `<p class="sub" style="padding:8px 22px 16px;margin:0;font-size:13.5px">${I('check', 14, 2.6)} Connected. ${esc(x.after || '')}</p>`, `<button class="ghost" style="flex:1" data-act="closeModal" data-x="1">Close</button>`);
+    if (x.how === 'link') { const code = x.form ? leadForm() : leadLink();
+      return shell(head + `<div style="padding:10px 22px 4px;display:flex;flex-direction:column;gap:12px"><ol class="lsteps">${x.steps.map((st, i) => `<li><span>${i + 1}</span><div><b>${esc(st[0])}</b>${st[1] ? `<small>${st[1]}</small>` : ''}</div></li>`).join('')}</ol>
+      <div class="pick-c" style="cursor:default;gap:8px"><b>${x.form ? 'Your enquiry form code' : 'Your Cliently lead link'}</b>${x.form ? `<textarea class="inp mono" id="leadCode" rows="6" readonly style="font-size:11.5px;resize:vertical">${esc(code)}</textarea>` : `<input class="inp mono" id="leadCode" readonly value="${esc(code)}" style="font-size:12.5px">`}<span class="sub" style="font-size:12px">${x.where}</span></div>
+      <p class="note" style="margin:0">Leads are locked for your business the moment they arrive — only you and your Sales team can open them.</p></div>`,
+      `<button class="ghost" style="flex:1" data-act="leadCopy">${I('copy', 15)} Copy</button><button class="btn" style="flex:2" data-act="leadOn" data-arg="${x.k}">I’ve pasted it · send a test lead</button>`); }
     if (x.how === 'oauth') return shell(head + `<div class="tap3">${['Tap Continue', 'Sign in to ' + prov, 'Tap Allow — done'].map((t, i) => `<div><span>${i + 1}</span><small>${esc(t)}</small></div>`).join('<i></i>')}</div><p class="note" style="padding:0 22px 14px;margin:0">${x.noacc} No keys or codes to copy. It connects in a few seconds.</p>`,
       `${DEMOS[x.k] ? `<button class="ghost" style="flex:1" data-act="demo" data-arg="${x.k}">${PLAYI} Watch how</button>` : `<button class="ghost" style="flex:1" data-act="closeModal" data-x="1">Later</button>`}<button class="btn" style="flex:2" data-act="intGo" data-arg="${x.k}">Continue with ${esc(prov)} ${I('chev', 15, 2.4)}</button>`);
     if (x.how === 'creds') return shell(head + `<div style="padding:10px 22px 4px;display:flex;flex-direction:column;gap:12px">
@@ -1502,7 +1604,7 @@ function aiPanelHTML() {
   <div class="ai-h"><span class="ai-av">${I('ai', 18, 2)}</span><div style="flex:1;min-width:0">${A.rename ? `<input class="inp" id="aiRename" maxlength="24" value="${esc(S.aiName)}" aria-label="Assistant name" style="height:36px">` : `<b class="clip" style="display:block;font-size:15px">${esc(S.aiName)}</b><span class="sub">Reads only what it needs to answer you</span>`}</div>
   <button class="ib" data-act="${A.rename ? 'aiRenameSave' : 'aiRename'}" aria-label="${A.rename ? 'Save name' : 'Rename assistant'}" style="width:36px;height:36px">${I(A.rename ? 'check' : 'edit', 15, 2)}</button>${A.msgs.length ? `<button class="ib" data-act="aiClear" aria-label="New chat" title="New chat" style="width:36px;height:36px">${I('plus', 15, 2)}</button>` : ''}<button class="ib" data-act="aiClose" aria-label="Close chat" style="width:36px;height:36px">${I('x', 15, 2)}</button></div>
   <div class="ai-msgs" id="aiMsgs">${A.msgs.length ? '' : `<div class="ai-hello"><span class="ai-av big">${I('ai', 26, 2)}</span><b style="font-size:16px">Hi, I'm ${esc(S.aiName)}.</b><p class="sub" style="margin:4px 0 0;font-size:13px">Ask about your business, or tell me what to do — I’ll show you a card to approve before I change anything important. English, Hindi or Hinglish.</p></div><div class="ai-sug">${sug.map(s => `<button class="ghost sm" data-act="aiAsk" data-arg="${esc(s)}">${esc(s)}</button>`).join('')}</div>`}${A.msgs.map(m => `<div class="ai-m ${m.role}">${m.role === 'assistant' && !m.text ? '<span class="typing"><i></i><i></i><i></i></span>' : fmtAI(m.text)}${m.acts ? `<div class="ai-acts">${m.acts.map(a => `<span class="chip ok">${I('check', 11, 3)} ${esc(a)}</span>`).join('')}</div>` : ''}${(m.pend || []).map(p => `<div class="ai-confirm"><p>${esc(p.s)}</p>${p.st === 'wait' && PEND[p.id] ? `<div class="row"><button class="btn sm" data-act="aiDo" data-arg="${p.id}">${I('check', 13, 2.6)} Do it</button><button class="ghost sm" data-act="aiSkip" data-arg="${p.id}">Not now</button></div>` : `<span class="chip ${p.st === 'done' ? 'ok' : 'neu'}">${p.st === 'done' ? I('check', 11, 3) + ' ' + esc(p.res || 'Done') : p.st === 'skip' ? 'Not done' : 'Expired — ask again'}</span>`}</div>`).join('')}</div>`).join('')}</div>
-  <form class="ai-in" id="aiForm"><input class="inp" id="aiInput" placeholder="${aiLeft() ? 'Ask or tell ' + esc(S.aiName) + '…' : 'Monthly limit reached'}" autocomplete="off" aria-label="Message ${esc(S.aiName)}" ${A.busy || !aiLeft() ? 'disabled' : ''}><button class="btn" type="submit" aria-label="Send" style="width:44px;padding:0" ${A.busy || !aiLeft() ? 'disabled' : ''}>${I('send', 16, 2)}</button></form>
+  <form class="ai-in" id="aiForm"><input class="inp" id="aiInput" placeholder="${aiLeft() ? 'Ask or tell ' + esc(S.aiName) + '…' : 'Monthly limit reached'}" autocomplete="off" aria-label="Message ${esc(S.aiName)}" ${A.busy || !aiLeft() ? 'disabled' : ''}><button class="ghost mic" type="button" id="micBtn" data-act="micGo" aria-label="Speak" title="Speak instead of typing" style="width:44px;padding:0" ${A.busy || !aiLeft() ? 'disabled' : ''}>${I('mic', 17)}</button><button class="btn" type="submit" aria-label="Send" style="width:44px;padding:0" ${A.busy || !aiLeft() ? 'disabled' : ''}>${I('send', 16, 2)}</button></form>
   <div class="ai-foot"><span>${aiLeft().toLocaleString('en-IN')} questions left this month</span>${A.mode === 'offline' ? '<span>Demo answers</span>' : ''}${!aiLeft() ? '<button class="ghost sm" data-go="pricing">Get more</button>' : ''}</div></div>`;
 }
 const fmtAI = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
@@ -1623,7 +1725,10 @@ const logo = () => `<svg width="22" height="22" viewBox="33 18 620 620" aria-hid
 function navHTML() {
   const t = T(), b = {today:tasksOpen(), inbox:unreadAll(), orders:S.biz === 'store' ? codCount() : S.orders.filter(o => o.status === 'confirm').length};
   if (t.special) b[t.special.key] = S.sp.filter(r => r.t === t.sp.tabs[0][0]).length;
-  return NAV().map(([g, items]) => (g ? `<div class="grp">${g}</div>` : '') + items.map(p => `<button class="nav ${S.page === p ? 'on' : ''}" data-go="${p}">${I(navIcon(p), 18)}<span class="clip">${esc(label(p))}</span>${b[p] ? `<span class="badge ${p === 'inbox' ? '' : 'dim'}">${b[p]}</span>` : ''}</button>`).join('')).join('');
+  const one = p => `<button class="nav ${S.page === p ? 'on' : ''}" data-go="${p}">${I(navIcon(p), 18)}<span class="clip">${esc(label(p))}</span>${b[p] ? `<span class="badge ${p === 'inbox' ? '' : 'dim'}">${b[p]}</span>` : ''}</button>`;
+  return NAV().map(([g, items]) => { if (g !== 'More') return (g ? `<div class="grp">${g}</div>` : '') + items.map(one).join('');
+    const open = LS.get('navMore') || items.includes(S.page);
+    return `<button class="grp grpbtn ${open ? 'open' : ''}" data-act="navMore" aria-expanded="${!!open}"><span>More</span><small>${open ? '' : items.length}</small>${I('chev', 13, 2.4)}</button><div class="navmore" ${open ? '' : 'hidden'}>${items.map(one).join('')}</div>`; }).join('');
 }
 function tabbarHTML() {
   const t = T(), mid = t.special ? t.special.key : t.hasOrders ? 'orders' : 'deals';
@@ -1651,7 +1756,7 @@ function chrome() {
 }
 function countUp() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  document.querySelectorAll('#view .hero-n, #view .stat b, #view .kpi .big, #view .pr').forEach(el => {
+  document.querySelectorAll('#view .hero-n, #view .stat b, #view .kpi .big, #view .pr, #view .br-line > b').forEach(el => {
     if (el.children.length || el.dataset.cu) return; const m = el.textContent.match(/^(\D*?)([\d,]+(?:\.\d+)?)(.*)$/); if (!m) return;
     const end = parseFloat(m[2].replace(/,/g, '')), dec = (m[2].split('.')[1] || '').length, comma = m[2].includes(','); if (!(end > 0)) return; el.dataset.cu = 1;
     const t0 = performance.now(), dur = 900, fmt = v => { const x = v.toFixed(dec); return comma ? Number(x).toLocaleString('en-IN', {minimumFractionDigits:dec, maximumFractionDigits:dec}) : x; };
@@ -1662,7 +1767,7 @@ function countUp() {
 function settle() {
   if (animOn) countUp();
   document.querySelectorAll('[data-delay]').forEach(el => { el.style.animationDelay = el.dataset.delay + 'ms'; el.removeAttribute('data-delay'); });
-  requestAnimationFrame(() => document.querySelectorAll('.ring .arc').forEach(a => a.style.strokeDashoffset = a.dataset.off));
+  requestAnimationFrame(() => document.querySelectorAll('.ring .arc, .br-ring .rv').forEach(a => a.style.strokeDashoffset = a.dataset.off));
   document.querySelectorAll('.msgs').forEach(m => m.scrollTop = m.scrollHeight);
   ['convos','deals','products','orders','invoices','campaigns','sp','customers'].forEach(k => (S[k] || []).forEach(x => { if (x.msgs) x.msgs.forEach(m => delete m.fresh); delete x.fresh; }));
   save();
@@ -1820,6 +1925,9 @@ const ACT = {
   srHelp(){ S.modal.help = !S.modal.help; modal(); },
   obConn(k){ const m = S.modal; m.done[k] = 'busy'; modal(); setTimeout(() => { if (S.modal !== m) return; m.done[k] = 'ok'; if (['wa', 'ig', 'gmail'].includes(k)) S.conn[k] = true; else S.int[k] = true; modal(); }, 900); },
   obFinish(){ S.modal = null; modal(); soft(); toast('Your CRM is ready'); },
+  leadCopy(){ const el = $('leadCode'); if (!el) return; try { navigator.clipboard.writeText(el.value).then(() => toast('Copied'), () => { el.select(); toast('Press Ctrl+C to copy'); }); } catch (e) { el.select(); toast('Press Ctrl+C to copy'); } },
+  leadOn(k){ setOn(k, true); const x = appOf(k), smp = AUTH ? [] : (SAMPLE_LEADS[k] || []); smp.forEach(l => addLead({src:k, name:l[0], product:l[1], city:l[2], phone:l[3]})); S.modal = {type:'int', key:k, stage:'done'}; modal(); scheduleSync && scheduleSync(); setTimeout(() => { if (S.modal && S.modal.key === k) { S.modal = null; modal(); } soft(); toast(smp.length ? `${x.n} connected · ${pl(smp.length, 'test enquiry', 'test enquiries')} came in` : `${x.n} connected · new enquiries will show up in ${W().dealsLc}`); }, 1300); },
+  navMore(){ LS.set('navMore', !LS.get('navMore')); const n = $('navlist'); if (n) n.innerHTML = navHTML(); },
   intOn(k){ S.int[k] = true; S.modal = null; modal(); const x = appOf(k); if (k === 'gbp') go('reviews'); else soft(); toast(`${x.n} connected`); },
   intOff(k){ const x = appOf(k); ask(`Disconnect ${x.n}?`, 'Cliently will stop using it until you connect again. Nothing is deleted.', 'Disconnect', () => { setOn(k, false); soft(); toast(`${x.n} disconnected`); }, true); },
   appOpen(k){ S.appSel = k; soft(false); scrollTo({top:0, behavior:'smooth'}); }, appBack(){ S.appSel = null; soft(false); scrollTo({top:0}); },
@@ -1920,7 +2028,7 @@ document.addEventListener('change', e => {
   if (t.dataset.line != null) { S.form.lines[+t.dataset.line][t.dataset.lk] = t.value; if (t.dataset.lk === 'q') { const q = Math.max(1, Math.min(9999, parseInt(t.value, 10) || 1)); t.value = q; S.form.lines[+t.dataset.line].q = String(q); } if ($('invPrev')) $('invPrev').innerHTML = invPreview(); }
   if (t.dataset.f) { S.form[t.dataset.f] = t.value; if (['ch', 'when', 'seg'].includes(t.dataset.f) && S.drawer && S.drawer.type === 'campaign') drawer(); else if ($('invPrev')) $('invPrev').innerHTML = invPreview(); }
   if (t.dataset.assign) { S.convos.find(x => x.id === t.dataset.assign).owner = t.value; $('ilist').innerHTML = inboxList(); toast('Assigned to ' + t.value); }
-  if (t.dataset.pref) { S[t.dataset.pref] = t.value; toast(`Language set to ${t.value}. Full translation is coming soon — menus stay in English for now.`); }
+  if (t.dataset.pref) { S[t.dataset.pref] = t.value; scheduleSync && scheduleSync(); render(); toast(t.value === 'English' ? 'Language: English' : t.value === 'Hinglish' ? 'Hinglish mein badal diya' : 'हिन्दी चालू'); }
   if (t.id === 'tgt') { const v = parseInt(String(t.value).replace(/[,\s₹]/g, ''), 10); if (!(v > 0) || /[^\d,\s₹]/.test(t.value)) { t.value = S.target; toast('Enter a target in rupees, e.g. 90000'); } else { S.target = v; t.value = v; toast('Daily target set to ' + inr(v)); } }
   if (t.id === 'aiNameInp') { if (!tidy(t.value)) t.value = S.aiName; else toast(`Assistant is now called ${S.aiName}`); chrome(); }
 });
@@ -1955,7 +2063,7 @@ const devName = () => { const u = navigator.userAgent; const os = /iPhone|iPad/.
 const ROLEINFO = () => {
   const store = T().hasOrders;
   return {
-    sales:{n:S.biz === 'clinic' ? 'Front desk' : 'Sales', d:'Chats, ' + W().custLc + ', ' + W().dealsLc + ' and follow-ups', no:'Can’t see billing, money totals, reports or settings', pages:['home', 'today', 'inbox', 'deals', 'customers'].concat(T().special ? [T().special.key] : [])},
+    sales:{n:S.biz === 'clinic' ? 'Front desk' : 'Sales', d:'Chats, ' + W().custLc + ', ' + W().dealsLc + ' and follow-ups', no:'Can’t see billing, money totals, reports or settings', pages:['home', 'today', 'inbox', 'deals', 'customers', 'cal'].concat(T().special ? [T().special.key] : [])},
     billing:{n:'Billing', d:W().custLc.charAt(0).toUpperCase() + W().custLc.slice(1) + ', invoices and payments', no:'Can’t see chats, reports or settings', pages:['home', 'today', 'customers', 'billing']},
     dispatch:{n:store ? 'Dispatch' : 'Operations', d:store ? 'Orders, packing and stock' : W().itemsLc.charAt(0).toUpperCase() + W().itemsLc.slice(1) + ' and stock', no:'Can’t see chats, money totals or settings', pages:['home', 'today'].concat(store ? ['orders'] : []).concat(['products'])}
   };
@@ -1972,12 +2080,12 @@ const hm = t => new Date(t).toLocaleTimeString('en-IN', {hour:'numeric', minute:
 /* which parts of the business go into which locked section (each section has its own key) */
 const SECTIONS = {
   core:['biz', 'profile', 'customers', 'products', 'team', 'conn', 'int', 'ga', 'aiName', 'lang', 'invitesMeta'],
-  sales:['convos', 'deals', 'tasks', 'sp', 'rv'],
+  sales:['convos', 'deals', 'tasks', 'sp', 'rv', 'appts'],
   billing:['invoices', 'seq'],
   orders:['orders'],
-  owner:['campaigns', 'automations', 'autos', 'plan', 'trialUsed', 'billCycle', 'target', 'todaySales', 'wonMonth', 'onboarded', 'empty', 'banner']
+  owner:['campaigns', 'automations', 'autos', 'plan', 'trialUsed', 'billCycle', 'target', 'todaySales', 'wonMonth', 'onboarded', 'empty', 'banner', 'leadKey', 'leadUrl', 'bin']
 };
-const EMPTYSEC = {sales:{convos:[], deals:[], tasks:[], sp:[], rv:[]}, billing:{invoices:[], seq:{inv:0, qt:0, ord:1000}}, orders:{orders:[]}, owner:{campaigns:[], automations:[], autos:{}, plan:'trial', target:0, todaySales:0, wonMonth:0, onboarded:true, empty:true, banner:false}};
+const EMPTYSEC = {sales:{convos:[], deals:[], tasks:[], sp:[], rv:[], appts:[]}, billing:{invoices:[], seq:{inv:0, qt:0, ord:1000}}, orders:{orders:[]}, owner:{campaigns:[], automations:[], autos:{}, plan:'trial', target:0, todaySales:0, wonMonth:0, onboarded:true, empty:true, banner:false, leadKey:'', leadUrl:'', bin:[]}};
 const secData = k => { const o = {}; SECTIONS[k].forEach(f => { if (S[f] !== undefined) o[f] = S[f]; }); return o; };
 const rmFresh = o => JSON.parse(JSON.stringify(o, (k, v) => k === 'fresh' ? undefined : v));
 
@@ -2053,7 +2161,7 @@ async function pollRemote() {
 async function pullInbox() {
   if (!AUTH || !AUTH.bizPriv) return false;
   const L = await Cl.takeInbox(AUTH.token, AUTH.bizId); if (!L.length) return false;
-  for (const sl of L) { try { const m = JSON.parse(Vt.td.decode(await Vt.open(AUTH.bizPriv, sl, 'inbox:' + AUTH.bizId))); const id = 'w' + Date.now() + Math.random().toString(36).slice(2, 5); S.convos.unshift({id, ch:m.ch || 'wa', cust:null, name:m.from, ini:initials(m.from), handle:m.handle || '', av:D.P.teal, time:'now', unread:1, owner:'Unassigned', msgs:[{them:1, text:m.text, time:'Just now'}], fresh:1}); } catch (e) {} }
+  for (const sl of L) { try { const m = JSON.parse(Vt.td.decode(await Vt.open(AUTH.bizPriv, sl, 'inbox:' + AUTH.bizId))); if (m.ch === 'lead') { addLead(m); continue; } const id = 'w' + Date.now() + Math.random().toString(36).slice(2, 5); S.convos.unshift({id, ch:m.ch || 'wa', cust:null, name:m.from, ini:initials(m.from), handle:m.handle || '', av:D.P.teal, time:'now', unread:1, owner:'Unassigned', msgs:[{them:1, text:m.text, time:'Just now'}], fresh:1}); } catch (e) {} }
   scheduleSync(); return true;
 }
 let syncState = 'ok';
@@ -2302,6 +2410,7 @@ V.myday = () => {
   const h = new Date().getHours(), greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
   return `<section class="card hero${R(0)}" style="display:block;padding:24px"><div class="hd" style="flex-wrap:wrap;gap:14px;align-items:flex-start"><div><div class="lbl">${esc(ri.n)} · ${esc((AUTH && AUTH.labels[AUTH.bizId]) || (S.profile && S.profile.name) || 'Your business')}</div><h2 style="font-size:28px;letter-spacing:-.03em;margin-top:6px">${greet}, ${esc(nm)}</h2><p class="sub" style="margin:6px 0 0">${my.started ? `Day started at ${hm(my.started)}` : 'Tap Start day when you begin work.'}${my.sent ? ` · Report sent at ${hm(my.sent)}` : ''}</p></div>
   ${my.started ? (my.sent ? `<button class="ghost" data-act="dayReport">${I('check', 15, 2.6)} Report sent · update</button>` : `<button class="btn" data-act="dayReport">${I('send', 15)} Send today’s report</button>`) : `<button class="btn" data-act="dayStart">${I('play', 15)} Start day</button>`}</div>
+  <div class="attrow">${attHTML(my, true)}<span class="sub" style="font-size:12px">${I('lock', 12)} Location is taken only when you tap — never tracked during the day.</span></div>
   <div class="logbtns">${Object.entries(LOGT).map(([k, x]) => `<button class="logbtn" data-act="logAdd" data-arg="${k}">${I(x[1], 20)}<span>${x[0]}</span></button>`).join('')}<button class="logbtn" data-act="logAdd" data-arg="photo">${I('camera', 20)}<span>Photo</span></button></div></section>
   <div class="row2" style="align-items:flex-start">
   <section class="card pad${R(80)}" style="flex:3 1 420px;display:flex;flex-direction:column;gap:10px"><div class="hd"><h2>Today</h2><span class="sub">${pl(L.length, 'entry', 'entries')}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap">${sumChips(sm)}</div>
@@ -2322,7 +2431,7 @@ Object.assign(ACT, {
   taskTick(id){ const t = S.tasks.find(x => x.id === id); if (t) { t.done = !t.done; if (t.done) logPush({t:'auto', text:'Done: ' + t.title}); soft(); } },
   dayReport(){ S.modal = {type:'dayReport'}; modal(); },
   async daySend(){ const note = tidy(($('rpNote') || {}).value), issue = tidy(($('rpIssue') || {}).value); S.my.note = note; S.my.issue = issue; S.my.sent = Date.now();
-    const rep = {name:AUTH ? AUTH.name : 'Ravi', role:ROLE(), day:S.my.day, started:S.my.started, sent:S.my.sent, log:S.my.log, note, issue, sum:daySummary(S.my.log)};
+    const rep = {name:AUTH ? AUTH.name : 'Ravi', role:ROLE(), day:S.my.day, started:S.my.started, sent:S.my.sent, log:S.my.log, note, issue, sum:daySummary(S.my.log), inAt:S.my.inAt || null, inLoc:S.my.inLoc || null, outAt:S.my.outAt || null, outLoc:S.my.outLoc || null};
     if (AUTH && AUTH.ownerPub && !isOwner()) { try { const sealed = await Vt.seal(AUTH.ownerPub, Vt.te.encode(JSON.stringify(rep)), 'report:' + AUTH.bizId); await Cl.sendReport(AUTH.token, AUTH.bizId, S.my.day, sealed); } catch (e) { S.my.sent = null; return toast('Couldn’t send — check the internet and try again'); } }
     S.modal = null; modal(); soft(); toast('Report sent to your owner'); }
 });
@@ -2336,7 +2445,7 @@ function reportCard(r) {
   const st = r.sent ? `<span class="chip ok">${I('check', 11, 3)} Sent ${hm(r.sent)}</span>` : r.started ? `<span class="chip warn">Working · since ${hm(r.started)}</span>` : '<span class="chip neu">Not started</span>';
   const ri = ROLEINFO()[r.role] || {n:r.role};
   return `<section class="card pad rep" style="display:flex;flex-direction:column;gap:10px"><div class="hd" style="align-items:flex-start"><div style="display:flex;gap:10px;align-items:center"><span class="av" style="background:#1E2430;color:#93C5FD">${esc(initials(r.name))}</span><div><b>${esc(r.name)}</b><div class="sub" style="font-size:12.5px">${esc(ri.n)}</div></div></div>${st}</div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap">${sumChips(r.sum)}</div>
+  ${r.inAt ? attHTML(r, false) : ''}<div style="display:flex;gap:6px;flex-wrap:wrap">${sumChips(r.sum)}</div>
   ${r.note ? `<p style="margin:0;font-size:13.5px">“${esc(r.note)}”</p>` : ''}${r.issue ? `<p class="tipbar warnb" style="margin:0;padding:8px 10px;border-radius:10px;font-size:13px">${I('info', 14)} ${esc(r.issue)}</p>` : ''}
   ${r.log.length ? `<details class="rep-d"><summary>See the day (${pl(r.log.length, 'entry', 'entries')})</summary><div class="dtl">${r.log.map(x => `<div class="tl-row"><span class="tl-t">${hm(x.at)}</span><span class="tl-ic">${I(x.t === 'auto' ? 'check' : (LOGT[x.t] || ['', 'edit'])[1], 13)}</span><div style="flex:1;min-width:0"><b>${esc(x.t === 'auto' ? x.text : (LOGT[x.t] || ['Note'])[0] + (x.who ? ' · ' + x.who : ''))}</b>${x.amt ? ` <span class="chip ok">${inr(x.amt)}</span>` : ''}${x.text && x.t !== 'auto' ? `<p class="sub" style="margin:2px 0 0">${esc(x.text)}</p>` : ''}${x.photo ? `<img class="tl-ph" src="${x.photo}" alt="">` : ''}</div></div>`).join('')}</div></details>` : ''}</section>`;
 }
@@ -2458,6 +2567,10 @@ Object.assign(ACT, {
     toast(to === 'light' ? 'Light theme on' : 'Dark theme on'); },
   pwChange(){ S.modal = {type:'pwChange'}; modal(); },
   pinSet(){ S.modal = {type:'pinSet'}; modal(); },
+  homeCust(){ S.modal = {type:'homeCust'}; modal(); },
+  homeMv(a){ const [k, d] = a.split(':'), o = homeOrder(), i = o.indexOf(k), j = i + +d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; const lay = LS.get('homeLayout') || {}; lay.order = o; LS.set('homeLayout', lay); modal(); render(); },
+  homeTg(a){ const lay = LS.get('homeLayout') || {}, h = new Set(lay.hide || []); h.has(a) ? h.delete(a) : h.add(a); lay.hide = [...h]; LS.set('homeLayout', lay); render(); },
+  homeReset(){ LS.del('homeLayout'); modal(); render(); toast('Home is back to the original layout'); },
   pinOff(){ PIN.clear(AUTH.uid); soft(); toast('PIN turned off — unlock with your password'); },
   async pinSave(){ const p = ($('pnPw') || {}).value || '', a = (($('pnA') || {}).value || '').trim(), b = (($('pnB') || {}).value || '').trim();
     if (!p) return toast('Enter your password'); if (!/^\d{4}$/.test(a)) return toast('The PIN must be 4 digits'); if (a !== b) return toast('The two PINs don’t match'); if (PIN.weak(a)) return toast('That PIN is too easy to guess — pick another');
@@ -2502,9 +2615,12 @@ ACT.restoreDo = async () => { const p = ($('rsPw') || {}).value || ''; if (!p) r
 function acctModalHTML(m) {
   const box = (title, body, foot, w) => `<div class="modal-bg" data-act="closeModal"><div class="modal" role="dialog" aria-label="${esc(title)}" style="width:min(${w || 460}px,100%)"><div style="padding:22px 22px 8px;display:flex;flex-direction:column;gap:12px"><h2 style="font-size:19px">${esc(title)}</h2>${body}</div><div class="df">${foot}</div></div></div>`;
   const cancel = `<button class="ghost" style="flex:1" data-act="closeModal" data-x="1">Cancel</button>`, spin = t => m.busy ? '<span class="spin"></span> Working…' : t;
+  if (XM[m.type]) return XM[m.type](m, box, cancel);
   if (m.type === 'invite') return inviteHTML(m);
   if (m.type === 'logAdd') { const k = m.kind, x = LOGT[k] || ['Photo', 'camera', 'What is it?']; return box(x[0], `${k !== 'photo' && k !== 'note' ? `<label class="fld">${esc(x[2])}<input class="inp" id="lgWho" list="lgCust" placeholder="Name or place"><datalist id="lgCust">${(S.customers || []).slice(0, 80).map(c => `<option value="${esc(c.name)}">`).join('')}</datalist></label>` : ''}${k === 'order' || k === 'pay' ? `<label class="fld">Amount (₹)<input class="inp" id="lgAmt" inputmode="decimal" placeholder="e.g. 2,500"></label>` : ''}<label class="fld">${k === 'note' || k === 'photo' ? 'Note' : 'Note (optional)'}<textarea class="inp" id="lgText" rows="2" placeholder="${k === 'visit' ? 'e.g. Met the manager, wants rates by Monday' : 'Short note'}"></textarea></label>${k === 'photo' || k === 'visit' || k === 'note' ? `<label class="fld">Photo ${k === 'photo' ? '' : '(optional)'}<input type="file" id="lgPhoto" accept="image/*" capture="environment" class="inp"></label>` : ''}`, cancel + `<button class="btn" style="flex:2" data-act="logSave">Save</button>`); }
   if (m.type === 'dayReport') { const sm = daySummary(myLog()); return box('Send today’s report', `<div style="display:flex;gap:6px;flex-wrap:wrap">${sumChips(sm)}</div><label class="fld">What else did you do today?<textarea class="inp" id="rpNote" rows="3" placeholder="Short and simple is fine">${esc((S.my || {}).note || '')}</textarea></label><label class="fld">Any problem or anything you need? (optional)<input class="inp" id="rpIssue" placeholder="e.g. Packing tape is finished" value="${esc((S.my || {}).issue || '')}"></label><p class="note" style="margin:0">Only your owner can read this. You can send an update later.</p>`, cancel + `<button class="btn" style="flex:2" data-act="daySend">${I('send', 15)} Send to owner</button>`); }
+  if (m.type === 'homeCust') { const lay = LS.get('homeLayout') || {}, hide = lay.hide || [], names = Object.fromEntries(HOMEB());
+    return box('Arrange your Home', `<p class="note" style="margin:0">Drag to change the order, or use the arrows. Switch off what you don’t need.</p><ol class="hlist" id="hlist">${homeOrder().map((k, i, a) => `<li draggable="true" data-k="${k}"><span class="hgrip" aria-hidden="true">${I('menu', 14)}</span><span class="hn">${esc(names[k])}</span><button class="ib sm" data-act="homeMv" data-arg="${k}:-1" aria-label="Move ${esc(names[k])} up" ${i ? '' : 'disabled'}>↑</button><button class="ib sm" data-act="homeMv" data-arg="${k}:1" aria-label="Move ${esc(names[k])} down" ${i < a.length - 1 ? '' : 'disabled'}>↓</button><label class="sw"><input type="checkbox" data-act="homeTg" data-arg="${k}" ${hide.includes(k) ? '' : 'checked'} aria-label="Show ${esc(names[k])}"><i></i></label></li>`).join('')}</ol>`, `<button class="ghost" style="flex:1" data-act="homeReset">Reset</button><button class="btn" style="flex:2" data-act="closeModal">Done</button>`); }
   if (m.type === 'pinSet') return box('Quick unlock PIN', `<p class="note" style="margin:0">After the app locks, open it with this PIN instead of your password. It works only on this device and is never sent to our server.</p>${pwField('pnPw', 'Your password (once)', 'current-password')}<div class="g-row2"><label class="g-fld">New 4-digit PIN<input id="pnA" type="password" inputmode="numeric" maxlength="4" autocomplete="off" class="mono"></label><label class="g-fld">Type it again<input id="pnB" type="password" inputmode="numeric" maxlength="4" autocomplete="off" class="mono"></label></div><p class="note" style="margin:0">5 wrong tries turn the PIN off. Avoid easy ones like 1234 or 0000.</p>`, cancel + `<button class="btn" style="flex:2" data-act="pinSave" ${m.busy ? 'disabled' : ''}>${spin('Save PIN')}</button>`);
   if (m.type === 'pwChange') return box('Change password', `${pwField('pwOld', 'Current password', 'current-password')}${pwField('pwNew', 'New password', 'new-password')}${pwField('pwNew2', 'Type the new one again', 'new-password')}<p class="note" style="margin:0">Your data key is re-locked with the new password on this device. Other devices are logged out.</p>`, cancel + `<button class="btn" style="flex:2" data-act="pwSave" ${m.busy ? 'disabled' : ''}>${spin('Change password')}</button>`);
   if (m.type === 'recNew') return box('Make a new recovery code', `<p class="sub" style="margin:0">Your old code stops working. Enter your password to continue.</p>${pwField('rnPw', 'Password', 'current-password')}`, cancel + `<button class="btn" style="flex:2" data-act="recMake" ${m.busy ? 'disabled' : ''}>${spin('Make new code')}</button>`);
@@ -2515,6 +2631,13 @@ function acctModalHTML(m) {
   return null;
 }
 
+/* Arrange Home: drag to reorder */
+let hDrag = null;
+document.addEventListener('dragstart', e => { const li = e.target.closest && e.target.closest('#hlist li'); if (!li) return; hDrag = li.dataset.k; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', hDrag); } catch (x) {} });
+document.addEventListener('dragover', e => { const li = e.target.closest && e.target.closest('#hlist li'); if (!li || !hDrag) return; e.preventDefault(); const r = li.getBoundingClientRect(), before = e.clientY < r.top + r.height / 2; li.classList.toggle('dropb', before); li.classList.toggle('dropa', !before); });
+document.addEventListener('dragleave', e => { const li = e.target.closest && e.target.closest('#hlist li'); if (li) li.classList.remove('dropb', 'dropa'); });
+document.addEventListener('drop', e => { const li = e.target.closest && e.target.closest('#hlist li'); if (!li || !hDrag) return; e.preventDefault(); const o = homeOrder().filter(k => k !== hDrag), at = o.indexOf(li.dataset.k) + (li.classList.contains('dropa') ? 1 : 0); o.splice(at < 0 ? o.length : at, 0, hDrag); const lay = LS.get('homeLayout') || {}; lay.order = o; LS.set('homeLayout', lay); hDrag = null; modal(); render(); });
+document.addEventListener('dragend', () => { hDrag = null; document.querySelectorAll('#hlist li').forEach(x => x.classList.remove('drag', 'dropb', 'dropa')); });
 /* Download-your-data actions */
 Object.assign(ACT, {
   exT(a){ const t = S.ex.types; S.ex.types = t.includes(a) ? t.filter(x => x !== a) : [...t, a]; soft(); },
@@ -2537,5 +2660,411 @@ const start = d => {
   lastPage = null; render(); if (G) gate();
   getSample();
 };
+
+/* ================= more tools ================= */
+/* Cliently — extra tools: import + merge, recycle bin, calendar, reminders, day-end summary,
+   staff check-in, birthday wishes, voice entry, Hinglish / Hindi, empty-page first steps.
+   Loaded after app.js (shares its globals). Everything here runs on the device; nothing new is sent to the server. */
+
+/* ========== small helpers ========== */
+const XM = {};                                   // extra dialogs, looked up by acctModalHTML
+const d10 = p => String(p || '').replace(/\D/g, '').slice(-10);
+const fmtPhone = p => { const d = String(p || '').replace(/\D/g, ''); const t = d.length === 12 && d.startsWith('91') ? d.slice(2) : d.length === 11 && d[0] === '0' ? d.slice(1) : d; return t.length === 10 ? '+91 ' + t.slice(0, 5) + ' ' + t.slice(5) : (String(p || '').trim().slice(0, 20)); };
+const realPhone = p => /^\+?\d[\d\s-]{8,}$/.test(String(p || '').trim()) && d10(p).length === 10;
+const waLink = (p, text) => 'https://wa.me/' + (realPhone(p) ? '91' + d10(p) : '') + '?text=' + encodeURIComponent(text);
+const openOut = u => { const w = window.open(u, '_blank', 'noopener'); if (!w) location.href = u; };
+const ymd = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
+const DAYN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const niceDay = s => { const d = new Date(s + 'T12:00:00'); return DAYN[d.getDay()] + ', ' + d.getDate() + ' ' + MONN[d.getMonth()]; };
+const t12 = hhmm => { const [h, m] = String(hhmm || '10:00').split(':').map(Number); return ((h + 11) % 12 + 1) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); };
+const newAv = () => 'background:#1E1E23;color:#FAFAFA';
+Object.assign(CH, {indiamart:'IndiaMART', justdial:'JustDial', metalead:'Ad form', webform:'Website form'});
+
+/* ========== 1. IMPORT customers: Excel (.xlsx), CSV and phone contacts (.vcf) ========== */
+async function unzipFile(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('notzip');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const ents = {};
+  for (let i = 0; i < n && p + 46 <= u8.length; i++) {
+    const m = dv.getUint16(p + 10, true), cs = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    ents[new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl))] = {m, cs, lo}; p += 46 + nl + xl + cl;
+  }
+  const get = async name => {
+    const f = ents[name]; if (!f) return null;
+    const s = f.lo + 30 + dv.getUint16(f.lo + 26, true) + dv.getUint16(f.lo + 28, true), data = u8.subarray(s, s + f.cs);
+    if (f.m === 0) return new TextDecoder().decode(data);
+    if (f.m !== 8 || typeof DecompressionStream === 'undefined') throw new Error('zipmethod');
+    return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  };
+  return {names:Object.keys(ents), get};
+}
+async function readXlsx(buf) {
+  const z = await unzipFile(buf), X = s => new DOMParser().parseFromString(s, 'application/xml');
+  const ss = []; const sx = await z.get('xl/sharedStrings.xml');
+  if (sx) X(sx).querySelectorAll('si').forEach(si => ss.push([...si.querySelectorAll('t')].map(t => t.textContent).join('')));
+  const sheet = z.names.filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a, b) => parseInt(a.match(/\d+/)) - parseInt(b.match(/\d+/)))[0];
+  if (!sheet) throw new Error('nosheet');
+  const col = r => { let c = 0; for (const ch of r.replace(/\d+/g, '')) c = c * 26 + ch.charCodeAt(0) - 64; return c - 1; };
+  const rows = [];
+  X(await z.get(sheet)).querySelectorAll('sheetData > row').forEach(r => {
+    if (rows.length > 5001) return; const row = [];
+    r.querySelectorAll('c').forEach(c => { const t = c.getAttribute('t'), v = c.querySelector('v'), i = col(c.getAttribute('r') || 'A');
+      row[i] = t === 's' ? (ss[+((v || {}).textContent)] || '') : t === 'inlineStr' ? [...c.querySelectorAll('t')].map(x => x.textContent).join('') : v ? v.textContent : ''; });
+    rows.push([...row].map(x => x == null ? '' : String(x)));
+  });
+  return rows;
+}
+function readCsv(text) {
+  text = text.replace(/^\uFEFF/, ''); const first = text.split('\n')[0] || '';
+  const dl = [',', ';', '\t'].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) { const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true; else if (ch === dl) { row.push(f); f = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; if (rows.length > 5001) break; } else f += ch; }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(x => String(x).trim()));
+}
+function readVcf(text) {
+  const out = []; text = text.replace(/\r?\n[ \t]/g, '');
+  text.split(/BEGIN:VCARD/i).slice(1).forEach(card => { if (out.length > 5000) return;
+    const get = k => { const m = card.match(new RegExp('^' + k + '(?:;[^:\\n]*)?:(.*)$', 'im')); return m ? m[1].trim() : ''; };
+    const nm = get('FN') || get('N').split(';').filter(Boolean).reverse().join(' '), adr = get('ADR').split(';');
+    out.push({name:nm.replace(/\\,/g, ','), phone:get('TEL'), email:get('EMAIL'), city:(adr[3] || '').trim(), bday:get('BDAY'), anniv:get('ANNIVERSARY') || get('X-ANNIVERSARY'), note:get('NOTE').replace(/\\n/g, ' ')});
+  });
+  return out;
+}
+const FIELDS = [['name', 'Name', /name|naam|customer|client|party|student|patient|buyer|dealer|contact person/i], ['phone', 'Phone', /phone|mobile|mob\b|whats|contact no|number|cell/i], ['city', 'City', /city|town|shehar|place|location|district/i], ['email', 'Email', /e-?mail/i], ['bday', 'Birthday', /birth|bday|dob|janam/i], ['anniv', 'Anniversary', /anniv|shaadi|wedding|marriage/i], ['note', 'Note', /note|remark|comment/i]];
+function rowsToPeople(rows) {
+  if (!rows.length) return {list:[], map:{}};
+  const head = rows[0].map(x => String(x).trim()), map = {};
+  FIELDS.forEach(([k, , re]) => { const i = head.findIndex((h, j) => re.test(h) && !Object.values(map).includes(j)); if (i >= 0) map[k] = i; });
+  let body = rows.slice(1);
+  if (map.name == null && map.phone == null) { body = rows; const ph = rows[0].findIndex(x => d10(x).length === 10); map.phone = ph >= 0 ? ph : 1; map.name = map.phone === 0 ? 1 : 0; }
+  return {map:Object.fromEntries(Object.entries(map).map(([k, i]) => [k, head[i] || ('Column ' + (i + 1))])), list:body.map(r => Object.fromEntries(FIELDS.map(([k]) => [k, map[k] != null ? String(r[map[k]] || '').trim() : ''])))};
+}
+function cleanDate(s) {
+  s = String(s || '').trim(); if (!s) return '';
+  if (/^\d{4,5}(\.\d+)?$/.test(s) && +s > 1000) { const d = new Date(Date.UTC(1899, 11, 30) + Math.round(+s) * 864e5); return String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); }
+  let m = s.match(/^(\d{4})-?(\d{2})-?(\d{2})/); if (m) return m[2] + '-' + m[3];
+  m = s.match(/^--(\d{2})-?(\d{2})/); if (m) return m[1] + '-' + m[2];
+  m = s.match(/^(\d{1,2})[\/.\- ](\d{1,2})(?:[\/.\- ]\d{2,4})?$/); if (m && +m[2] <= 12 && +m[1] <= 31) return String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0');
+  m = s.match(/^(\d{1,2})[ \-]([A-Za-z]{3})/); if (m) { const mi = MONN.findIndex(x => x.toLowerCase() === m[2].toLowerCase()); if (mi >= 0) return String(mi + 1).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0'); }
+  return '';
+}
+function planImport(people, map, from) {
+  const have = new Set((S.customers || []).map(c => d10(c.phone)).filter(x => x.length === 10)), haveN = new Set((S.customers || []).map(c => (c.name || '').toLowerCase().trim()));
+  const seen = new Set(), add = []; let dup = 0, bad = 0;
+  people.forEach(p => {
+    const name = String(p.name || '').replace(/\s+/g, ' ').trim().slice(0, 80), ph = d10(p.phone);
+    if (!name && ph.length !== 10) { bad++; return; }
+    const key = ph.length === 10 ? ph : 'n:' + name.toLowerCase();
+    if (seen.has(key) || (ph.length === 10 ? have.has(ph) : haveN.has(name.toLowerCase()))) { dup++; return; }
+    seen.add(key); add.push({name:name || fmtPhone(p.phone), phone:ph.length === 10 ? fmtPhone(ph) : '', city:String(p.city || '').slice(0, 40), email:String(p.email || '').slice(0, 80), bday:cleanDate(p.bday), anniv:cleanDate(p.anniv), note:String(p.note || '').slice(0, 300)});
+  });
+  return {from, map, add, dup, bad, total:people.length};
+}
+XM.import = (m, box, cancel) => {
+  if (!m.plan) return box('Import ' + W().custLc, `<p class="note" style="margin:0">Bring in your list in one go. Cliently finds the name, phone, city, email and birthday columns by itself and skips anyone you already have.</p>
+    <div class="impgrid"><button class="impbtn" data-act="impPick" data-arg=".xlsx,.xls,.csv">${I('doc', 22)}<b>Excel or CSV file</b><small>From Tally, Vyapar, Busy, Google Sheets or any list</small></button>
+    <button class="impbtn" data-act="impContacts">${I('team', 22)}<b>Phone contacts</b><small>${'contacts' in navigator && 'select' in (navigator.contacts || {}) ? 'Pick people from this phone' : 'Choose a contacts file (.vcf)'}</small></button></div>
+    <p class="note" style="margin:0">${I('lock', 13)} The file is read on this device and locked before saving. It never goes to our server as it is.</p>`, cancel, 520);
+  const p = m.plan;
+  return box('Check before adding', `<div class="stat3"><div><span class="sub">New</span><b style="color:var(--ok)">${p.add.length}</b></div><div><span class="sub">Already there</span><b>${p.dup}</b></div><div><span class="sub">No name or phone</span><b>${p.bad}</b></div></div>
+    <div class="sub" style="font-size:12.5px">Found columns: ${Object.entries(p.map).map(([k, v]) => `<span class="chip neu" style="margin:2px">${esc((FIELDS.find(f => f[0] === k) || [, k])[1])} ← ${esc(v)}</span>`).join('') || 'Name and phone'}</div>
+    ${p.add.length ? `<div class="scroll" style="max-height:220px"><table class="stack"><thead><tr><th>Name</th><th>Phone</th><th>City</th><th>Birthday</th></tr></thead><tbody>${p.add.slice(0, 8).map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.phone || '—')}</td><td>${esc(c.city || '—')}</td><td>${c.bday ? esc(c.bday.split('-').reverse().map((x, i) => i ? MONN[+x - 1] : +x).join(' ')) : '—'}</td></tr>`).join('')}</tbody></table></div>${p.add.length > 8 ? `<p class="sub" style="margin:0;font-size:12.5px">and ${p.add.length - 8} more…</p>` : ''}` : '<div class="empty">Everyone in this file is already in Cliently.</div>'}`,
+    `<button class="ghost" style="flex:1" data-act="impBack">Back</button><button class="btn" style="flex:2" data-act="impDo" ${p.add.length ? '' : 'disabled'}>${I('plus', 15, 2.4)} Add ${p.add.length}</button>`, 600);
+};
+let impInput;
+function impFile(accept) {
+  impInput = document.createElement('input'); impInput.type = 'file'; impInput.accept = accept; impInput.style.display = 'none';
+  impInput.addEventListener('change', async () => {
+    const f = impInput.files && impInput.files[0]; impInput.remove(); if (!f) return;
+    if (f.size > 8 * 1024 * 1024) return toast('That file is too big — keep it under 8 MB');
+    try {
+      const name = f.name.toLowerCase(); let plan;
+      if (name.endsWith('.vcf')) plan = planImport(readVcf(await f.text()), {name:'FN', phone:'TEL'}, 'contacts');
+      else if (name.endsWith('.xls')) return toast('Old .xls files can’t be read — open it in Excel and “Save as” .xlsx or CSV');
+      else { const r = rowsToPeople(name.endsWith('.xlsx') ? await readXlsx(await f.arrayBuffer()) : readCsv(await f.text())); plan = planImport(r.list, r.map, 'file'); }
+      if (plan.total > 5000) toast('Only the first 5,000 rows are read');
+      S.modal = {type:'import', plan}; modal();
+    } catch (e) { toast('Couldn’t read that file. Save it as .xlsx or CSV and try again'); }
+  });
+  document.body.appendChild(impInput); impInput.click();
+}
+Object.assign(ACT, {
+  impOpen(){ if (!canPage('customers')) return; S.modal = {type:'import'}; modal(); },
+  impPick(a){ impFile(a); },
+  async impContacts(){
+    if ('contacts' in navigator && navigator.contacts.select) {
+      try { const L = await navigator.contacts.select(['name', 'tel', 'email'], {multiple:true}); const plan = planImport(L.map(c => ({name:(c.name || [])[0], phone:(c.tel || [])[0], email:(c.email || [])[0]})), {name:'Contact name', phone:'Contact number'}, 'contacts'); S.modal = {type:'import', plan}; modal(); }
+      catch (e) { toast('No contacts picked'); }
+    } else impFile('.vcf,text/vcard');
+  },
+  impBack(){ S.modal = {type:'import'}; modal(); },
+  impDo(){
+    const p = S.modal && S.modal.plan; if (!p || !p.add.length) return;
+    const t0 = Date.now(), ids = [];
+    p.add.forEach((c, i) => { const id = 'c' + t0.toString(36) + i; ids.push(id); S.customers.push({id, name:c.name, ini:initials(c.name), city:c.city, phone:c.phone, email:c.email, bday:c.bday, anniv:c.anniv, ch:p.from === 'contacts' ? 'call' : 'web', orders:0, spent:0, last:999, av:newAv(), tags:['Imported'], note:c.note}); });
+    S.modal = null; modal(); soft(); scheduleSync && scheduleSync();
+    toast(`${pl(ids.length, W().custOne, W().custLc)} added`, () => { S.customers = S.customers.filter(c => !ids.includes(c.id)); soft(); scheduleSync && scheduleSync(); });
+  }
+});
+
+/* ========== 2. MERGE duplicate customers ========== */
+function dupGroups() {
+  const by = {};
+  (S.customers || []).forEach(c => { const k = d10(c.phone).length === 10 && !/X/i.test(c.phone) ? 'p' + d10(c.phone) : 'n' + (c.name || '').toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/g, '') + '|' + (c.city || '').toLowerCase().trim(); (by[k] = by[k] || []).push(c); });
+  return Object.values(by).filter(g => g.length > 1);
+}
+function mergeGroup(g) {
+  const keep = [...g].sort((a, b) => (b.orders - a.orders) || (b.spent - a.spent))[0], gone = g.filter(c => c !== keep), ids = gone.map(c => c.id);
+  gone.forEach(c => { keep.orders += c.orders || 0; keep.spent += c.spent || 0; keep.last = Math.min(keep.last ?? 999, c.last ?? 999);
+    keep.tags = [...new Set([...(keep.tags || []), ...(c.tags || [])])].filter(t => t !== 'Imported' || !keep.orders);
+    ['email', 'city', 'bday', 'anniv'].forEach(k => { if (!keep[k] && c[k]) keep[k] = c[k]; });
+    if (c.note && !(keep.note || '').includes(c.note)) keep.note = ((keep.note ? keep.note + '\n' : '') + c.note).slice(0, 1000); });
+  const fix = L => (L || []).forEach(x => { if (ids.includes(x.cust)) x.cust = keep.id; });
+  fix(S.orders); fix(S.invoices); fix(S.convos); fix(S.tasks); fix(S.appts);
+  S.customers = S.customers.filter(c => !ids.includes(c.id));
+}
+XM.merge = (m, box, cancel) => {
+  const G = dupGroups();
+  if (!G.length) return box('Duplicates', `<div class="empty" style="padding:26px 6px">${I('check', 26, 2.6)}<p style="margin:10px 0 0">No duplicates. Every ${esc(W().custOne)} is listed once.</p></div>`, `<button class="btn" style="flex:1" data-act="closeModal" data-x="1">Done</button>`);
+  return box('Merge duplicates', `<p class="note" style="margin:0">These look like the same person — same phone number, or same name in the same city. Merging keeps one card with all their orders, bills and chats.</p>
+    <div class="mglist">${G.slice(0, 40).map((g, i) => `<div class="mg"><div style="flex:1;min-width:0">${g.map(c => `<div class="clip"><b>${esc(c.name)}</b> <span class="sub">${esc(c.phone || 'no phone')} · ${esc(c.city || '—')} · ${c.orders || 0} orders</span></div>`).join('')}</div><button class="ghost sm" data-act="mergeOne" data-arg="${i}">${I('merge', 14)} Merge</button></div>`).join('')}</div>`,
+    `${cancel}<button class="btn" style="flex:2" data-act="mergeAll">${I('merge', 15)} Merge all ${G.length}</button>`, 560);
+};
+function mergeWith(fn, msg) { const snap = clone({c:S.customers, o:S.orders, i:S.invoices, v:S.convos, t:S.tasks, a:S.appts}); fn(); soft(); modal(); scheduleSync && scheduleSync();
+  toast(msg, () => { Object.assign(S, {customers:snap.c, orders:snap.o, invoices:snap.i, convos:snap.v, tasks:snap.t, appts:snap.a}); soft(); scheduleSync && scheduleSync(); }); }
+Object.assign(ACT, {
+  mergeOpen(){ S.modal = {type:'merge'}; modal(); },
+  mergeOne(i){ const g = dupGroups()[+i]; if (!g) return; mergeWith(() => mergeGroup(g), `Merged into ${g[0].name}`); },
+  mergeAll(){ const G = dupGroups(); S.modal = null; mergeWith(() => G.forEach(mergeGroup), `${pl(G.length, 'duplicate', 'duplicates')} merged`); }
+});
+
+/* ========== 3. RECYCLE BIN + undo (30 days) ========== */
+const BINK = {customer:['customers', 'Customer'], deal:['deals', 'Enquiry'], product:['products', 'Item'], appt:['appts', 'Appointment'], task:['tasks', 'Follow-up']};
+function binPut(kind, item) {
+  const [arr] = BINK[kind]; S[arr] = (S[arr] || []).filter(x => x !== item && x.id !== item.id);
+  S.bin = [{bid:'b' + Date.now() + Math.random().toString(36).slice(2, 5), kind, at:Date.now(), item}, ...(S.bin || [])].slice(0, 300);
+  soft(); scheduleSync && scheduleSync();
+  toast(`${BINK[kind][1]} moved to the Recycle bin`, () => binRestore(S.bin[0] && S.bin[0].item === item ? S.bin[0].bid : null));
+}
+function binRestore(bid) { const e = (S.bin || []).find(x => x.bid === bid); if (!e) return; const [arr] = BINK[e.kind]; S[arr] = [e.item, ...(S[arr] || [])]; S.bin = S.bin.filter(x => x !== e); soft(); modal(); scheduleSync && scheduleSync(); }
+function binClean() { if (!S.bin || !S.bin.length) return; const cut = Date.now() - 30 * 864e5, n = S.bin.length; S.bin = S.bin.filter(x => x.at > cut); if (S.bin.length !== n) scheduleSync && scheduleSync(); }
+const binName = e => e.item.name || e.item.title || e.item.who || 'Item';
+XM.bin = (m, box) => box('Recycle bin', `<p class="note" style="margin:0">Deleted things wait here for 30 days, then go for good. Tap Restore to bring one back.</p>
+  ${(S.bin || []).length ? `<div class="mglist">${S.bin.map(e => `<div class="mg"><span class="ico-s">${I('bin', 15)}</span><div style="flex:1;min-width:0"><b class="clip" style="display:block">${esc(binName(e))}</b><span class="sub" style="font-size:12px">${esc(BINK[e.kind][1])} · deleted ${esc(new Date(e.at).toLocaleDateString('en-IN', {day:'numeric', month:'short'}))} · ${Math.max(0, 30 - Math.floor((Date.now() - e.at) / 864e5))} days left</span></div><button class="ghost sm" data-act="binBack" data-arg="${e.bid}">Restore</button></div>`).join('')}</div>` : `<div class="empty" style="padding:26px 6px">The bin is empty.</div>`}`,
+  `${(S.bin || []).length && isOwner() ? `<button class="ghost" style="flex:1" data-act="binEmpty">Empty bin</button>` : ''}<button class="btn" style="flex:1" data-act="closeModal" data-x="1">Done</button>`, 520);
+Object.assign(ACT, {
+  binOpen(){ binClean(); S.modal = {type:'bin'}; modal(); },
+  binBack(bid){ const e = (S.bin || []).find(x => x.bid === bid); binRestore(bid); if (e) toast(`${binName(e)} restored`); },
+  binEmpty(){ ask('Empty the Recycle bin?', `${pl((S.bin || []).length, 'item', 'items')} will be deleted for good. This can’t be undone.`, 'Delete for good', () => { S.bin = []; modal(); scheduleSync && scheduleSync(); toast('Recycle bin emptied'); }, true); },
+  custDel(id){ const c = (S.customers || []).find(x => x.id === id); if (!c) return; ACT.closeDrawer(); binPut('customer', c); },
+  dealDel(id){ const d = (S.deals || []).find(x => x.id === id); if (d) binPut('deal', d); },
+  apptDel(id){ const a = (S.appts || []).find(x => x.id === id); if (a) binPut('appt', a); }
+});
+
+/* ========== 4. CALENDAR (appointments, site visits, demo classes, meetings) ========== */
+const APPTW = {clinic:['Appointment', 'Consultation'], edu:['Demo class', 'Counselling'], realty:['Site visit', 'Meeting'], services:['Meeting', 'Call'], travel:['Meeting', 'Call'], store:['Meeting', 'Call'], whole:['Visit', 'Meeting'], mfg:['Visit', 'Meeting']};
+const apptWord = () => (APPTW[S.biz] || APPTW.services)[0];
+function seedAppts() {
+  if (Array.isArray(S.appts)) return; S.appts = []; if (S.empty) return;
+  const t = today(), cs = S.customers || [], w = APPTW[S.biz] || APPTW.services;
+  const what = {clinic:['Root canal — 2nd sitting', 'General check-up', 'Braces review', 'Scaling and polishing', 'Implant consult'], edu:['Demo class — Physics', 'Counselling with parents', 'Demo class — Maths', 'Fee discussion'], realty:['3 BHK at Green Valley', 'Plot in Phase 2', 'Commercial shop visit', 'Booking paperwork'], services:['Website kick-off', 'Monthly review', 'Proposal walk-through', 'Design feedback']}[S.biz] || ['Rate discussion', 'New range showing', 'Payment follow-up', 'Order planning'];
+  [[0, '10:30', 30], [0, '12:00', 45], [0, '16:30', 30], [1, '11:00', 30], [1, '15:00', 60], [2, '10:00', 30], [3, '17:00', 30], [-1, '11:30', 30]].forEach(([d, at, dur], i) => {
+    const c = cs[i % Math.max(1, cs.length)] || {};
+    S.appts.push({id:'a' + i, cust:c.id || null, who:c.name || 'Walk-in', phone:c.phone || '', what:what[i % what.length], kind:i % 3 === 2 ? w[1] : w[0], day:addDays(t, d), at, dur, st:d < 0 ? 'done' : i % 4 === 1 ? 'confirmed' : 'booked'});
+  });
+}
+const APST = {booked:['Booked', 'neu'], confirmed:['Confirmed', 'ok'], done:['Done', 'ok'], noshow:['No-show', 'bad']};
+V.cal = () => {
+  seedAppts(); const t = today(), sel = S.calDay || t, wk0 = S.calWeek || addDays(t, -((new Date(t + 'T12:00:00').getDay() + 6) % 7));
+  const days = [...Array(7)].map((_, i) => addDays(wk0, i)), on = d => (S.appts || []).filter(a => a.day === d).sort((a, b) => a.at.localeCompare(b.at));
+  const list = on(sel), fu = sel === t ? (S.tasks || []).filter(x => !x.done && (x.due === 'today' || x.due === 'overdue')) : sel === addDays(t, 1) ? (S.tasks || []).filter(x => !x.done && x.due === 'tomorrow') : [];
+  return `<section class="card pad${R(0)}" style="display:flex;flex-direction:column;gap:14px">
+  <div class="hd" style="flex-wrap:wrap;gap:10px"><div style="display:flex;gap:6px;align-items:center"><button class="ghost sm icon" data-act="calWk" data-arg="-7" aria-label="Previous week"><span style="display:inline-flex;transform:rotate(180deg)">${I('chev', 15, 2.4)}</span></button><b style="font-size:15px;min-width:150px;text-align:center">${esc(niceDay(days[0]).split(', ')[1])} – ${esc(niceDay(days[6]).split(', ')[1])}</b><button class="ghost sm icon" data-act="calWk" data-arg="7" aria-label="Next week">${I('chev', 15, 2.4)}</button>${wk0 !== addDays(t, -((new Date(t + 'T12:00:00').getDay() + 6) % 7)) || sel !== t ? `<button class="ghost sm" data-act="calToday">Today</button>` : ''}</div>
+  <button class="btn" data-act="apptAdd">${I('plus', 15, 2.4)} Add ${esc(apptWord().toLowerCase())}</button></div>
+  <div class="calwk">${days.map(d => { const n = on(d).length, dd = new Date(d + 'T12:00:00'); return `<button class="cald ${d === sel ? 'on' : ''} ${d === t ? 'tdy' : ''}" data-act="calDay" data-arg="${d}"><small>${DAYN[dd.getDay()]}</small><b>${dd.getDate()}</b><i>${n ? '•'.repeat(Math.min(n, 4)) : ''}</i></button>`; }).join('')}</div></section>
+  <div class="row2" style="align-items:flex-start">
+  <section class="card pad${R(60)}" style="flex:3 1 420px;display:flex;flex-direction:column;gap:10px"><div class="hd"><h2>${sel === t ? 'Today' : esc(niceDay(sel))}</h2><span class="sub">${pl(list.length, apptWord().toLowerCase(), apptWord().toLowerCase() + 's')}</span></div>
+  ${list.length ? list.map(a => { const st = APST[a.st] || APST.booked; return `<div class="appt ${a.st}"><div class="appt-t"><b>${t12(a.at)}</b><small>${a.dur} min</small></div><div style="flex:1;min-width:0"><b class="clip" style="display:block">${esc(a.who)}</b><span class="sub clip" style="display:block;font-size:12.5px">${esc(a.kind)} · ${esc(a.what)}</span></div><span class="chip ${st[1]}">${st[0]}</span>
+    <div class="appt-a">${a.st === 'booked' ? `<button class="ghost sm" data-act="apptRemind" data-arg="${a.id}">${I('wa', 14)} Remind</button>` : ''}${a.st !== 'done' && a.st !== 'noshow' ? `<button class="ghost sm" data-act="apptSet" data-arg="${a.id}|done">${I('check', 14, 2.6)} Done</button><button class="ghost sm" data-act="apptSet" data-arg="${a.id}|noshow">No-show</button>` : ''}<button class="ghost sm icon" data-act="apptDel" data-arg="${a.id}" aria-label="Delete">${I('bin', 14)}</button></div></div>`; }).join('') : `<div class="empty" style="padding:28px 8px">${I('cal', 26)}<p style="margin:10px 0 14px">Nothing booked ${sel === t ? 'today' : 'this day'}.</p><button class="ghost" data-act="apptAdd">${I('plus', 14, 2.4)} Add ${esc(apptWord().toLowerCase())}</button></div>`}</section>
+  <section class="card pad${R(120)}" style="flex:2 1 280px;display:flex;flex-direction:column;gap:10px"><div class="hd"><h2>Follow-ups</h2><button class="ghost sm" data-go="today">All</button></div>
+  ${fu.length ? fu.slice(0, 8).map(x => `<label class="hd" style="gap:10px;font-size:13.5px;justify-content:flex-start"><input type="checkbox" data-act="taskTick" data-arg="${x.id}"> <span class="wrap" style="flex:1">${esc(x.title)}</span></label>`).join('') : `<p class="sub" style="margin:0;font-size:13px">No follow-ups ${sel === t ? 'left today' : 'on this day'}.</p>`}
+  <p class="note" style="margin:6px 0 0">${I('bell', 13)} Turn on reminders in Settings and Cliently pings this device 30 minutes before each ${esc(apptWord().toLowerCase())}.</p></section></div>`;
+};
+XM.apptAdd = (m, box, cancel) => { const cs = (S.customers || []).slice(0, 400);
+  return box('Add ' + apptWord().toLowerCase(), `<label class="fld">Who<input class="inp" id="apWho" list="apCust" placeholder="Name" value="${esc(m.who || '')}" autocomplete="off"><datalist id="apCust">${cs.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist></label>
+  <label class="fld">What for<input class="inp" id="apWhat" placeholder="e.g. ${esc(apptWord())}"></label>
+  <div style="display:flex;gap:10px"><label class="fld" style="flex:1">Date<input class="inp" id="apDay" type="date" value="${esc(S.calDay || today())}"></label><label class="fld" style="flex:1">Time<input class="inp" id="apAt" type="time" value="11:00" step="900"></label></div>
+  <label class="fld">How long<select class="inp" id="apDur">${[15, 30, 45, 60, 90, 120].map(x => `<option value="${x}" ${x === 30 ? 'selected' : ''}>${x < 60 ? x + ' min' : x / 60 + ' hour' + (x > 60 ? 's' : '')}</option>`).join('')}</select></label>`,
+  `${cancel}<button class="btn" style="flex:2" data-act="apptSave">Save</button>`); };
+Object.assign(ACT, {
+  calDay(d){ S.calDay = d; soft(false); }, calWk(n){ const t = today(), wk0 = S.calWeek || addDays(t, -((new Date(t + 'T12:00:00').getDay() + 6) % 7)); S.calWeek = addDays(wk0, +n); S.calDay = S.calWeek; soft(false); },
+  calToday(){ S.calWeek = null; S.calDay = today(); soft(false); },
+  apptAdd(){ S.modal = {type:'apptAdd'}; modal(); setTimeout(() => { const i = $('apWho'); if (i) i.focus(); }, 60); },
+  apptSave(){ const who = tidy(($('apWho') || {}).value), what = tidy(($('apWhat') || {}).value), day = ($('apDay') || {}).value, at = ($('apAt') || {}).value || '11:00', dur = +(($('apDur') || {}).value) || 30;
+    if (!who) { toast('Who is it with?'); return $('apWho').focus(); } if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return toast('Pick a date');
+    seedAppts(); const c = (S.customers || []).find(x => x.name.toLowerCase() === who.toLowerCase());
+    S.appts.push({id:'a' + Date.now().toString(36), cust:c ? c.id : null, who, phone:c ? c.phone : '', what:what || apptWord(), kind:apptWord(), day, at, dur, st:'booked'});
+    S.calDay = day; S.modal = null; modal(); soft(); scheduleSync && scheduleSync(); toast(`${apptWord()} booked · ${niceDay(day)}, ${t12(at)}`); },
+  apptSet(arg){ const [id, st] = String(arg).split('|'), a = (S.appts || []).find(x => x.id === id); if (!a) return; const old = a.st; a.st = st; soft(false); scheduleSync && scheduleSync(); toast(st === 'done' ? 'Marked done' : 'Marked no-show', () => { a.st = old; soft(false); }); },
+  apptRemind(id){ const a = (S.appts || []).find(x => x.id === id); if (!a) return; const biz = (S.profile && S.profile.name) || 'us';
+    openOut(waLink(a.phone, `Hi ${a.who.split(' ')[0]}, a reminder of your ${a.kind.toLowerCase()} with ${biz} on ${niceDay(a.day)} at ${t12(a.at)}. Reply YES to confirm. 🙏`)); a.st = 'confirmed'; soft(false); scheduleSync && scheduleSync(); }
+});
+
+/* ========== 5. REMINDERS on this device + 9 PM day-end summary ========== */
+const REM = () => Object.assign({on:false, sum:true, at:'21:00', morning:true}, LS.get('rem') || {});
+async function notify(title, body, tag, go) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+  const opt = {body, tag, icon:'icons/icon-192.png', badge:'icons/icon-192.png', data:{go}};
+  try { const r = navigator.serviceWorker && await Promise.race([navigator.serviceWorker.getRegistration(), new Promise(res => setTimeout(res, 800))]); if (r && r.showNotification) { await r.showNotification(title, opt); return true; } } catch (e) {}
+  try { const n = new Notification(title, opt); n.onclick = () => { window.focus(); if (go) remGo(go); n.close(); }; return true; } catch (e) { return false; }
+}
+const goPage = p => { try { go(p); } catch (e) {} };
+function remGo(g) { if (g === 'daysum') ACT.daySum(); else if (typeof g === 'string') goPage(g); }
+navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.go) { if (e.data.go === 'daysum') ACT.daySum(); else goPage(e.data.go); } });
+function remSeen(k) { const s = LS.get('remSeen') || {}; if (s[k]) return true; s[k] = Date.now(); const cut = Date.now() - 3 * 864e5; Object.keys(s).forEach(x => { if (s[x] < cut) delete s[x]; }); LS.set('remSeen', s); return false; }
+function remTick() {
+  if (typeof S === 'undefined' || !S || (typeof AUTH !== 'undefined' && AUTH && !AUTH.bizKey && !AUTH.bizId)) return;
+  const r = REM(); if (!r.on) return; const now = new Date(), t = today(), mins = now.getHours() * 60 + now.getMinutes();
+  (S.appts || []).filter(a => a.day === t && a.st !== 'done' && a.st !== 'noshow').forEach(a => { const [h, m] = a.at.split(':').map(Number), left = h * 60 + m - mins;
+    if (left <= 30 && left > -5 && !remSeen('ap' + a.id + t)) notify(`${a.kind} at ${t12(a.at)}`, left > 0 ? `In ${left} minutes. Open Cliently to see who.` : 'Starting now.', 'ap' + a.id, 'cal'); });
+  if (r.morning && mins >= 9 * 60 && mins < 12 * 60) { const fu = (S.tasks || []).filter(x => !x.done && (x.due === 'today' || x.due === 'overdue')).length, due = (S.invoices || []).filter(i => i.status === 'due' || i.status === 'overdue').length, ap = (S.appts || []).filter(a => a.day === t).length;
+    if ((fu || due || ap) && !remSeen('am' + t)) notify('Your day in Cliently', [fu && pl(fu, 'follow-up', 'follow-ups'), ap && pl(ap, apptWord().toLowerCase(), apptWord().toLowerCase() + 's'), due && pl(due, 'payment', 'payments') + ' due'].filter(Boolean).join(' · '), 'am', 'today'); }
+  const [sh, sm] = r.at.split(':').map(Number);
+  if (r.sum && isOwner() && mins >= sh * 60 + sm && mins < 23 * 60 + 59 && !remSeen('sum' + t)) notify('Your day-end summary is ready', 'Tap to see today and send it to your WhatsApp.', 'sum', 'daysum');
+}
+setInterval(remTick, 60000); setTimeout(remTick, 4000);
+function daySumData() {
+  const t = today(), od = (S.orders || []).filter(o => o.date === 'Today'), paid = (S.invoices || []).filter(i => i.status === 'paid' && (i.date === 'Today' || i.paidOn === t));
+  const fuAll = (S.tasks || []).filter(x => x.due === 'today' || x.due === 'overdue'), tmr = (S.appts || []).filter(a => a.day === addDays(t, 1));
+  return {date:niceDay(t), sales:S.todaySales || 0, target:S.target || 0, orders:od.length, ordAmt:od.reduce((a, o) => a + (+o.amt || 0), 0), shipped:(S.orders || []).filter(o => o.status === 'shipped' && o.date === 'Today').length,
+    leads:(S.deals || []).filter(d => d.idle === 0 || d.fresh).length, won:(S.deals || []).filter(d => d.won === t).length, paid:paid.reduce((a, i) => a + (+i.amt || 0), 0), paidN:paid.length,
+    fuDone:fuAll.filter(x => x.done).length, fuLeft:fuAll.filter(x => !x.done).length, apToday:(S.appts || []).filter(a => a.day === t && a.st === 'done').length, apTmr:tmr.length, due:(S.invoices || []).filter(i => i.status === 'overdue').reduce((a, i) => a + (+i.amt || 0), 0)};
+}
+function daySumText(d) {
+  const biz = (S.profile && S.profile.name) || 'Cliently';
+  return [`*${biz} · Day summary*`, d.date, '', T().hasOrders !== false ? `💰 Sales today: ${inr(d.sales)}${d.target ? ` (target ${inr(d.target)})` : ''}` : '', T().hasOrders ? `📦 Orders: ${d.orders} new${d.ordAmt ? ' · ' + inr(d.ordAmt) : ''}` : '', `🆕 New ${W().dealsLc}: ${d.leads}`, d.paidN ? `✅ Payments in: ${inr(d.paid)} (${d.paidN})` : '', `📞 Follow-ups: ${d.fuDone} done · ${d.fuLeft} left`, d.apToday ? `🗓 ${apptWord()}s done: ${d.apToday}` : '', d.apTmr ? `⏭ Tomorrow: ${pl(d.apTmr, apptWord().toLowerCase(), apptWord().toLowerCase() + 's')}` : '', d.due ? `⚠️ Overdue payments: ${inr(d.due)}` : ''].filter((x, i) => x || i === 2).join('\n');
+}
+XM.daySum = (m, box) => { const d = daySumData(), k = (a, b, c) => `<div class="dsk"><span class="sub">${a}</span><b>${b}</b>${c ? `<small>${c}</small>` : ''}</div>`;
+  return box('Day-end summary', `<div class="dsgrid">${T().hasOrders !== false ? k('Sales today', inr(d.sales), d.target ? Math.round(d.sales * 100 / d.target) + '% of target' : '') : ''}${T().hasOrders ? k('Orders', d.orders, d.ordAmt ? inr(d.ordAmt) : '') : ''}${k('New ' + W().dealsLc, d.leads)}${k('Payments in', inr(d.paid), pl(d.paidN, 'payment', 'payments'))}${k('Follow-ups', d.fuDone + ' done', d.fuLeft + ' left')}${k('Tomorrow', d.apTmr, apptWord().toLowerCase() + 's')}</div>
+  <p class="note" style="margin:0">${I('lock', 13)} Made on this device. Our server can’t read your numbers, so it can’t send this by itself — one tap opens WhatsApp with it ready. Pick “Message yourself” or anyone you like.</p>`,
+  `<button class="ghost" style="flex:1" data-act="daySumCopy">${I('copy', 15)} Copy</button><button class="btn" style="flex:2" data-act="daySumWa">${I('wa', 15)} Send to my WhatsApp</button>`, 520); };
+Object.assign(ACT, {
+  daySum(){ S.modal = {type:'daySum'}; modal(); },
+  daySumWa(){ const p = (S.profile && S.profile.phone) || (typeof AUTH !== 'undefined' && AUTH && AUTH.phone) || ''; openOut(waLink(p, daySumText(daySumData()))); LS.set('sumSent', today()); },
+  daySumCopy(){ const s = daySumText(daySumData()); try { navigator.clipboard.writeText(s).then(() => toast('Summary copied'), () => toast('Couldn’t copy')); } catch (e) { toast('Couldn’t copy'); } },
+  async remTog(k){ const r = REM();
+    if (k === 'on' && !r.on) { if (!('Notification' in window)) return toast('This browser can’t show reminders'); const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission(); if (p !== 'granted') return toast('Allow notifications for Cliently in your browser settings, then try again'); r.on = true; notify('Reminders are on', 'You’ll get a ping before appointments and when your day summary is ready.', 'remon'); }
+    else r[k] = !r[k]; LS.set('rem', r); soft(false); },
+  remAt(v){ const r = REM(); r.at = v; LS.set('rem', r); toast('Summary time set to ' + t12(v)); }
+});
+function remCard() { const r = REM(), sw = (k, on) => `<button class="sw ${on ? 'on' : ''}" data-act="remTog" data-arg="${k}" aria-pressed="${on}" aria-label="Toggle"><i></i></button>`;
+  return `<section class="card pad" id="reminders" style="display:flex;flex-direction:column;gap:12px"><div><h2>Reminders</h2><p class="sub" style="font-size:13px;margin:4px 0 0">Pings on this device — no names on the lock screen. They come while Cliently is open or running in the background.</p></div>
+  <div class="set">${icoBox('bell', 40)}<div style="flex:1;min-width:0"><b style="font-size:14px">Reminders on this device</b><div class="sub" style="font-size:12.5px">${r.on ? 'On · 30 min before each ' + esc(apptWord().toLowerCase()) : 'Off'}</div></div>${sw('on', r.on)}</div>
+  ${r.on ? `<div class="set">${icoBox('today', 40)}<div style="flex:1;min-width:0"><b style="font-size:14px">Morning plan</b><div class="sub" style="font-size:12.5px">Follow-ups, appointments and payments due today</div></div>${sw('morning', r.morning)}</div>
+  ${isOwner() ? `<div class="set">${icoBox('wa', 40)}<div style="flex:1;min-width:0"><b style="font-size:14px">Day-end summary</b><div class="sub" style="font-size:12.5px">Ready at <input type="time" class="inp tsm" id="remAt" value="${esc(r.at)}" aria-label="Summary time"> · send it to your WhatsApp in one tap</div></div>${sw('sum', r.sum)}</div>` : ''}` : ''}
+  ${isOwner() ? `<button class="ghost sm" data-act="daySum" style="align-self:flex-start">${I('wa', 14)} See today’s summary now</button>` : ''}</section>`; }
+
+/* ========== 6. STAFF CHECK-IN with location (only when they tap) ========== */
+function getLoc() { return new Promise(res => { if (!navigator.geolocation) return res(null); navigator.geolocation.getCurrentPosition(p => res({lat:+p.coords.latitude.toFixed(5), lng:+p.coords.longitude.toFixed(5), acc:Math.round(p.coords.accuracy)}), () => res(null), {enableHighAccuracy:true, timeout:15000, maximumAge:60000}); }); }
+const mapUrl = l => 'https://www.google.com/maps?q=' + l.lat + ',' + l.lng;
+function attHTML(r, mine) {
+  const at = (t, l, w) => `<span class="att-i">${I(w === 'in' ? 'loc' : 'check', 13)} ${w === 'in' ? 'In' : 'Out'} ${hm(t)}${l ? ` · <a href="${mapUrl(l)}" target="_blank" rel="noopener">on map</a>${l.acc > 200 ? ' (rough)' : ''}` : ' · <span class="sub">no location</span>'}</span>`;
+  if (!r.inAt) return mine ? `<button class="btn" data-act="checkIn">${I('loc', 15)} Check in</button>` : '';
+  return `<div class="att">${at(r.inAt, r.inLoc, 'in')}${r.outAt ? at(r.outAt, r.outLoc, 'out') : mine ? `<button class="ghost sm" data-act="checkOut">Check out</button>` : ''}</div>`;
+}
+Object.assign(ACT, {
+  async checkIn(){ if (!S.my || S.my.day !== today()) S.my = {day:today(), log:[], sent:null}; toast('Getting your location…'); const l = await getLoc(); S.my.inAt = Date.now(); S.my.inLoc = l; if (!S.my.started) S.my.started = S.my.inAt; soft(false); scheduleSync && scheduleSync(); toast(l ? 'Checked in at ' + hm(S.my.inAt) : 'Checked in · location was off'); },
+  async checkOut(){ if (!S.my || !S.my.inAt) return; const l = await getLoc(); S.my.outAt = Date.now(); S.my.outLoc = l; soft(false); scheduleSync && scheduleSync(); toast('Checked out at ' + hm(S.my.outAt) + ' · remember to send your report'); }
+});
+
+/* ========== 7. BIRTHDAY & ANNIVERSARY WISHES ========== */
+function wishList(days) {
+  const out = [], base = new Date(); base.setHours(12, 0, 0, 0);
+  for (let i = 0; i <= days; i++) { const d = new Date(base); d.setDate(d.getDate() + i); const md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    (S.customers || []).forEach(c => { if (c.bday === md) out.push({c, k:'bday', in:i}); if (c.anniv === md) out.push({c, k:'anniv', in:i}); }); }
+  return out;
+}
+const wishText = (c, k) => { const biz = (S.profile && S.profile.name) || 'us', n = c.name.split(' ')[0];
+  return k === 'bday' ? `Happy Birthday ${n}! 🎉 Wishing you a wonderful year ahead. — Team ${biz}` : `Happy Anniversary ${n}! 💐 Wishing you both lots of happiness. — Team ${biz}`; };
+function demoDates() { try { if ((typeof AUTH === 'undefined' || !AUTH) && !S.empty && (S.customers || []).length > 3 && !S.customers.some(c => c.bday || c.anniv)) { { const md = n => { const d = new Date(); d.setDate(d.getDate() + n); return String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }; S.customers[1].bday = md(0); S.customers[3].anniv = md(3); } } } catch (e) {} }
+function wishesHTML() {
+  demoDates(); const L = wishList(7); if (!L.length) return '';
+  const sent = LS.get('wished') || {}, key = w => w.c.id + w.k + new Date().getFullYear();
+  return `<section class="card pad" style="display:flex;flex-direction:column;gap:10px"><div class="hd"><h2>${I('gift', 18)} Wishes</h2><span class="sub">${L.filter(w => !w.in).length ? pl(L.filter(w => !w.in).length, 'today', 'today') : 'This week'}</span></div>
+  ${L.slice(0, 6).map(w => `<div class="wish"><span class="av" style="${w.c.av}">${esc(w.c.ini)}</span><div style="flex:1;min-width:0"><b class="clip" style="display:block">${esc(w.c.name)}</b><span class="sub" style="font-size:12.5px">${w.k === 'bday' ? 'Birthday' : 'Anniversary'} · ${w.in === 0 ? '<b style="color:var(--ok)">today</b>' : w.in === 1 ? 'tomorrow' : 'in ' + w.in + ' days'}</span></div>${w.in === 0 ? (sent[key(w)] ? `<span class="chip ok">${I('check', 11, 3)} Sent</span>` : `<button class="btn sm" data-act="wishSend" data-arg="${w.c.id}|${w.k}">${I('wa', 14)} Send wish</button>`) : ''}</div>`).join('')}</section>`;
+}
+Object.assign(ACT, {
+  wishSend(arg){ const [id, k] = String(arg).split('|'), c = (S.customers || []).find(x => x.id === id); if (!c) return; openOut(waLink(c.phone, wishText(c, k))); const s = LS.get('wished') || {}; s[c.id + k + new Date().getFullYear()] = 1; LS.set('wished', s); soft(false); },
+  custDates(id){ const c = (S.customers || []).find(x => x.id === id); if (!c) return; const b = ($('cBday') || {}).value || '', a = ($('cAnniv') || {}).value || ''; c.bday = b ? b.slice(5) : ''; c.anniv = a ? a.slice(5) : ''; scheduleSync && scheduleSync(); toast('Dates saved'); }
+});
+const mdToInput = md => md ? '2000-' + md : '';
+
+/* ========== 8. VOICE ENTRY (AI chat) ========== */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+Object.assign(ACT, {
+  micGo(){
+    if (!SR) return toast('Voice typing works in Chrome and Edge. On a phone, tap the mic on your keyboard.');
+    if (rec) { rec.stop(); return; }
+    if (!LS.get('micOk')) return ask('Speak instead of typing?', 'Your browser turns your voice into text using its own speech service (Google in Chrome). Only the words you say go there — nothing from your data. Cliently itself never stores the audio.', 'Turn on voice', () => { LS.set('micOk', 1); ACT.micGo(); });
+    const inp = $('aiInput'); if (!inp) return; rec = new SR(); rec.lang = /Hindi|हिन्दी|Hinglish/.test(S.lang) ? 'hi-IN' : 'en-IN'; rec.interimResults = true; rec.maxAlternatives = 1;
+    const btn = $('micBtn'); btn && btn.classList.add('live'); const before = inp.value ? inp.value + ' ' : '';
+    rec.onresult = e => { inp.value = before + [...e.results].map(r => r[0].transcript).join(' '); };
+    rec.onerror = e => { toast(e.error === 'not-allowed' ? 'Allow the microphone for Cliently to speak' : e.error === 'no-speech' ? 'Didn’t hear anything — try again' : 'Voice typing isn’t available here'); };
+    rec.onend = () => { rec = null; const b = $('micBtn'); b && b.classList.remove('live'); inp.focus(); };
+    try { rec.start(); } catch (e) { rec = null; }
+  }
+});
+
+/* ========== 9. HINGLISH / हिन्दी ========== */
+const L10N = {
+  Hinglish:{'Home':'Home', 'Today':'Aaj', 'Inbox':'Inbox', 'Apps':'Apps', 'Sell':'Bikri', 'Grow':'Badhao', 'Team':'Team', 'More':'Aur', 'Customers':'Customers', 'Enquiries':'Enquiries', 'Orders':'Orders', 'Products':'Products', 'Billing':'Billing / Bill', 'Campaigns':'Campaigns', 'Website':'Website', 'Reviews':'Reviews', 'Automations':'Auto kaam', 'Reports':'Reports', 'Settings':'Settings', 'Security & privacy':'Security & privacy', 'My day':'Mera din', 'Calendar':'Calendar',
+    'Today at a glance':'Aaj ek nazar mein', 'Needs you today':'Aaj aapka kaam', 'Key numbers':'Zaroori numbers', 'Messages':'Messages', 'Wishes':'Shubhkamnayein', 'Follow-ups':'Follow-ups', 'Arrange Home':'Home set karo',
+    'Add':'Jodo', 'Save':'Save karo', 'Cancel':'Rehne do', 'Close':'Band karo', 'Done':'Ho gaya', 'Send':'Bhejo', 'Delete':'Hatao', 'Undo':'Wapas', 'Restore':'Wapas lao', 'Back':'Peeche', 'Later':'Baad mein', 'All':'Sab', 'Connect':'Jodo', 'Import':'Import', 'Remind':'Yaad dilao', 'No-show':'Nahi aaye', 'Copy':'Copy', 'Mark lost':'Haath se gaya', 'Send wish':'Wish bhejo', 'Check in':'Haazri lagao', 'Check out':'Chhutti', 'Start day':'Din shuru karo', 'Send today’s report':'Aaj ki report bhejo',
+    'Everyone':'Sab log', 'Private notes':'Private notes', 'History':'Purani baatein', 'Recycle bin':'Recycle bin', 'Reminders':'Reminders', 'Day-end summary':'Din ka hisaab', 'Send to my WhatsApp':'Mere WhatsApp pe bhejo', 'Merge duplicates':'Double naam milao', 'Import customers':'Customers import karo', 'Leads':'Leads', 'New':'Naya', 'Booked':'Booked', 'Confirmed':'Pakka', 'Paid':'Paid', 'Due':'Baaki', 'Overdue':'Late baaki',
+    'Good morning':'Good morning', 'Good afternoon':'Namaste', 'Good evening':'Shubh sandhya', 'Search name, city or phone…':'Naam, shehar ya phone dhoondo…'},
+  'हिन्दी':{'Home':'होम', 'Today':'आज', 'Inbox':'इनबॉक्स', 'Apps':'ऐप्स', 'Sell':'बिक्री', 'Grow':'बढ़ाएँ', 'Team':'टीम', 'More':'और', 'Customers':'ग्राहक', 'Enquiries':'पूछताछ', 'Orders':'ऑर्डर', 'Products':'प्रोडक्ट', 'Billing':'बिल', 'Campaigns':'कैंपेन', 'Website':'वेबसाइट', 'Reviews':'रिव्यू', 'Automations':'ऑटो काम', 'Reports':'रिपोर्ट', 'Settings':'सेटिंग्स', 'Security & privacy':'सुरक्षा और प्राइवेसी', 'My day':'मेरा दिन', 'Calendar':'कैलेंडर',
+    'Today at a glance':'आज एक नज़र में', 'Needs you today':'आज के काम', 'Key numbers':'ज़रूरी आँकड़े', 'Messages':'मैसेज', 'Wishes':'शुभकामनाएँ', 'Follow-ups':'फ़ॉलो-अप', 'Arrange Home':'होम सजाएँ',
+    'Add':'जोड़ें', 'Save':'सेव करें', 'Cancel':'रद्द करें', 'Close':'बंद करें', 'Done':'हो गया', 'Send':'भेजें', 'Delete':'हटाएँ', 'Undo':'वापस', 'Restore':'वापस लाएँ', 'Back':'पीछे', 'Later':'बाद में', 'All':'सब', 'Connect':'जोड़ें', 'Import':'इम्पोर्ट', 'Remind':'याद दिलाएँ', 'No-show':'नहीं आए', 'Copy':'कॉपी', 'Mark lost':'हाथ से गया', 'Send wish':'शुभकामना भेजें', 'Check in':'हाज़िरी लगाएँ', 'Check out':'छुट्टी', 'Start day':'दिन शुरू करें', 'Send today’s report':'आज की रिपोर्ट भेजें',
+    'Everyone':'सभी', 'Private notes':'निजी नोट्स', 'History':'पुराना रिकॉर्ड', 'Recycle bin':'रीसायकल बिन', 'Reminders':'रिमाइंडर', 'Day-end summary':'दिन का हिसाब', 'Send to my WhatsApp':'मेरे WhatsApp पर भेजें', 'Merge duplicates':'दोहरे नाम मिलाएँ', 'Import customers':'ग्राहक इम्पोर्ट करें', 'Leads':'लीड्स', 'New':'नया', 'Booked':'बुक', 'Confirmed':'पक्का', 'Paid':'चुकाया', 'Due':'बाकी', 'Overdue':'देर से बाकी',
+    'Good morning':'सुप्रभात', 'Good afternoon':'नमस्ते', 'Good evening':'शुभ संध्या', 'Search name, city or phone…':'नाम, शहर या फ़ोन खोजें…'}
+};
+const LANGS = ['English', 'Hinglish', 'हिन्दी'];
+function tr(root) {
+  const D = L10N[S && S.lang]; if (!D) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode:n => n.parentNode && /^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION|CODE)$/.test(n.parentNode.nodeName) || (n.parentNode.closest && n.parentNode.closest('.ai-msgs,.notr,[contenteditable]')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+  const L = []; while (w.nextNode()) L.push(w.currentNode);
+  L.forEach(n => { const s = n.nodeValue, k = s.trim(); if (!k) return; if (D[k]) { n.nodeValue = s.replace(k, D[k]); return; }
+    const g = k.match(/^(Good morning|Good afternoon|Good evening)(,.*)$/); if (g && D[g[1]]) n.nodeValue = s.replace(g[1], D[g[1]]);
+  });
+  root.querySelectorAll && root.querySelectorAll('input[placeholder]').forEach(i => { const p = i.getAttribute('placeholder'); if (D[p]) i.setAttribute('placeholder', D[p]); });
+}
+let trQ = false;
+new MutationObserver(() => { if (trQ || !S || !L10N[S.lang]) return; trQ = true; requestAnimationFrame(() => { trQ = false; try { tr(document.body); } catch (e) {} }); }).observe(document.documentElement, {childList:true, subtree:true, characterData:false});
+Object.assign(ACT, {
+  langT(){ const i = LANGS.indexOf(S.lang); const old = S.lang; S.lang = LANGS[(i + 1) % LANGS.length]; scheduleSync && scheduleSync();
+    if (old !== 'English' && L10N[old]) { render(); } else soft(false); setTimeout(() => tr(document.body), 30); toast(S.lang === 'English' ? 'English' : S.lang === 'Hinglish' ? 'Hinglish mein badal diya' : 'हिन्दी चालू'); }
+});
+
+/* ========== 10. EMPTY PAGES: clear first steps ========== */
+function firstStep(ic, title, line, btns) {
+  return `<section class="card firststep${R(0)}"><span class="fs-ic">${I(ic, 30, 1.8)}</span><h2>${title}</h2><p>${line}</p><div class="fs-b">${btns.map(([t, attrs, ghost]) => `<button class="${ghost ? 'ghost' : 'btn'}" ${attrs}>${t}</button>`).join('')}</div></section>`;
+}
+const wrapV = (k, test, html) => { const base = V[k]; if (!base) return; V[k] = (...a) => test() ? html() : base(...a); };
+wrapV('customers', () => !(S.customers || []).length, () => firstStep('team', `Add your first ${esc(W().custOne)}`, `Your ${esc(W().custLc)} live here — with their orders, bills, chats and birthdays in one place.`, [[`${I('plus', 15, 2.4)} Add one`, 'data-act="newDrawer" data-arg="customer"'], [`${I('doc', 15)} Import from Excel or contacts`, 'data-act="impOpen"', 1]]));
+wrapV('deals', () => !(S.deals || []).length, () => firstStep('lead', `No ${esc(W().dealsLc)} yet`, `Connect IndiaMART, JustDial, your ad forms or website — new ${esc(W().dealsLc)} then come in by themselves.`, [[`${I('lead', 15)} Get leads automatically`, 'data-go="apps"'], [`${I('plus', 15, 2.4)} Add one yourself`, 'data-act="newDrawer" data-arg="deal"', 1]]));
+wrapV('products', () => !(S.products || []).length, () => firstStep('products', `Add your ${esc(W().itemsLc)}`, 'Add them once — then bills, quotes and orders fill in the price and GST by themselves.', [[`${I('plus', 15, 2.4)} Add ${esc(T().ione.toLowerCase())}`, 'data-act="newDrawer" data-arg="product"']]));
+if (V.orders) wrapV('orders', () => !(S.orders || []).length, () => firstStep('orders', 'No orders yet', 'Make one here, or connect your store and WhatsApp orders come in by themselves.', [[`${I('plus', 15, 2.4)} New order`, 'data-act="newDrawer" data-arg="order"'], [`${I('apps', 15)} Connect your store`, 'data-go="apps"', 1]]));
+
+/* ========== 11. wire-in: Settings additions, customer-page buttons, styles ========== */
+const _vSet = V.settings;
+V.settings = () => _vSet() + remCard() + `<section class="card pad" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="ico-s">${I('bin', 18)}</span><div style="flex:1;min-width:200px"><h2>Recycle bin</h2><p class="sub" style="font-size:13px;margin:4px 0 0">Deleted ${esc(W().custLc)}, ${esc(W().dealsLc)} and appointments stay here 30 days.</p></div><button class="ghost" data-act="binOpen">Open bin${(S.bin || []).length ? ' · ' + S.bin.length : ''}</button></section>`;
+document.addEventListener('change', e => { if (e.target && e.target.id === 'remAt' && /^\d{2}:\d{2}$/.test(e.target.value)) ACT.remAt(e.target.value); if (e.target && (e.target.id === 'cBday' || e.target.id === 'cAnniv')) ACT.custDates(e.target.dataset.cid); });
+binClean && setTimeout(() => { try { binClean(); } catch (e) {} }, 3000);
+
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

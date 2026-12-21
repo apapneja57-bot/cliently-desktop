@@ -52,8 +52,8 @@ app.whenReady().then(() => {
       'content-security-policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"}}));
   });
   /* no camera/mic/location/etc. — only notifications and copying */
-  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(['notifications', 'clipboard-sanitized-write', 'fullscreen'].includes(perm)));
-  session.defaultSession.setPermissionCheckHandler((wc, perm) => ['notifications', 'clipboard-sanitized-write', 'fullscreen'].includes(perm));
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(['notifications', 'clipboard-sanitized-write', 'fullscreen', 'geolocation'].includes(perm)));
+  session.defaultSession.setPermissionCheckHandler((wc, perm) => ['notifications', 'clipboard-sanitized-write', 'fullscreen', 'geolocation'].includes(perm));
   /* downloads (Excel export, locked backup) ask where to save */
   session.defaultSession.on('will-download', item => { item.setSaveDialogOptions({title:'Save from Cliently'}); });
 
