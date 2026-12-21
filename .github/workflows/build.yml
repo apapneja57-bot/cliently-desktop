@@ -4,6 +4,7 @@
 name: Build Cliently desktop
 on:
   push:
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 permissions:
@@ -29,7 +30,10 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'   # no paid certificate yet (see README)
       - uses: actions/upload-artifact@v4
-        with: { name: installer-${{ matrix.os }}, path: '${{ matrix.file }}', if-no-files-found: error }
+        with:
+          name: installer-${{ matrix.os }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error
   release:
     needs: build
     runs-on: ubuntu-latest
