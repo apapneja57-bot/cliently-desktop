@@ -30,10 +30,12 @@ jobs:
       - run: npm ci
       - name: Release builds must point at the live app
         if: ${{ github.ref_type == 'tag' }}
-        run: node -e "const c=require('./app-config.json');if(!/^https:\/\/[a-z0-9.-]+\//.test(c.appUrl||'')||!/^[a-z0-9-]+\.firebaseapp\.com$/.test(c.authDomain||'')){console.error('app-config.json: fill appUrl and authDomain before tagging a release');process.exit(1)}"
+        run: |
+          node -e "const c=require('./app-config.json');if(!/^https:\/\/[a-z0-9.-]+\//.test(c.appUrl||'')||!/^[a-z0-9-]+\.firebaseapp\.com$/.test(c.authDomain||'')){console.error('Fill appUrl and authDomain in app-config.json before tagging a release');process.exit(1)}"
       - name: Test builds may open the demo copy
         if: ${{ github.ref_type != 'tag' }}
-        run: node -e "const f='./app-config.json',c=require(f);c.demoOk=true;require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+        run: |
+          node -e "const f='./app-config.json',c=require(f);c.demoOk=true;require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
       - run: ${{ matrix.cmd }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'   # no paid certificate yet (see README)
