@@ -19,7 +19,7 @@ jobs:
           - os: windows-latest
             cmd: npx electron-builder --win --publish never
             file: dist/Cliently-Setup.exe
-          - os: macos-15
+          - os: macos-26
             cmd: npx electron-builder --mac --publish never
             file: dist/Cliently.dmg
     runs-on: ${{ matrix.os }}
