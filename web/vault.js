@@ -1,7 +1,8 @@
 /* Cliently Vault — real end-to-end encryption in the browser (Web Crypto), plus a stand-in server.
    How it works, in short:
-   - Your password never leaves the device. PBKDF2 (600,000 rounds) turns it into a master secret, split with HKDF into
-     (a) an encryption key that locks your account key, and (b) a login proof the server stores only as a salted hash.
+   - Your password never leaves the device, and the server never gets anything it could test guesses against: login uses
+     OPAQUE (RFC 9807). The phone stretches the password (Argon2id) together with a secret only the server holds; out
+     comes an export key that locks your account key. The server keeps only an OPAQUE record.
    - A random account key (AK) locks your private identity key. A recovery code can unlock AK too, if the password is lost.
    - Each business has random section keys (core / sales / billing / orders / owner). Data is stored only as AES-GCM ciphertext.
    - Section keys reach each member sealed to that member's public key (ECDH P-256), so the server never holds a usable key.
@@ -25,7 +26,7 @@
   }
   async function hkdfBits(ikm, info) { const k = await C.importKey('raw', ikm, 'HKDF', false, ['deriveBits']); return new Uint8Array(await C.deriveBits({name:'HKDF', hash:'SHA-256', salt:new Uint8Array(32), info:te.encode(info)}, k, 256)); }
   const aes = (raw, ex) => C.importKey('raw', raw, 'AES-GCM', !!ex, ['encrypt', 'decrypt']);
-  /* secret (password or recovery code) + salt → {kek: key that locks AK, auth: login proof sent to the server} */
+  /* secret + salt → {kek, auth}. Used only on this device now: the quick-unlock PIN and locked backup files (login uses OPAQUE below) */
   async function fromSecret(secret, saltB64, iter) {
     const m = await masterBits(secret, ub64(saltB64), iter);
     return {kek:await aes(await hkdfBits(m, 'cliently/v1/enc')), auth:b64(await hkdfBits(m, 'cliently/v1/auth'))};
@@ -54,7 +55,27 @@
   async function backupLock(password, obj) { const salt = b64(rnd(16)); const k = await fromSecret(password, salt); return {app:'Cliently', kind:'locked-backup', v:1, made:new Date().toISOString(), kdf:{name:'PBKDF2-SHA256', iter:ITER, salt}, box:await encJSON(k.kek, obj, 'backup')}; }
   async function backupOpen(password, file) { const k = await fromSecret(password, file.kdf.salt, file.kdf.iter); return decJSON(k.kek, file.box, 'backup'); }
 
-  window.Vault = {ITER, b64, ub64, rnd, code, normCode, sha256, fromSecret, aes, enc, dec, encJSON, decJSON, genPair, pubJwk, importPub, importPriv, seal, open, backupLock, backupOpen,
+  /* ---------- OPAQUE login (opaque.js) ---------- */
+  const KS = 'memory-constrained';   // Argon2id, 64 MB — runs on ordinary phones in about a second
+  const opq = async () => { const o = window.OPQ; if (!o) throw Object.assign(new Error('The login part of the app did not load. Please refresh the page.'), {code:'net'}); await o.ready; return o; };
+  const ub64u = s => ub64(String(s).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(s).length + 3) % 4));
+  const exportKek = async ek => aes(await hkdfBits(ub64u(ek), 'cliently-account-key-wrap-v1'));
+  /* make a new password (or recovery-code) record. ask(request) → the server's {response, id, sig} */
+  async function pwRegister(secret, ask) {
+    const o = await opq(), a = o.client.startRegistration({password:secret}), r = await ask(a.registrationRequest);
+    const f = o.client.finishRegistration({password:secret, registrationResponse:r.response, clientRegistrationState:a.clientRegistrationState, keyStretching:KS});
+    return {op:{rec:f.registrationRecord, id:r.id, sig:r.sig}, kek:await exportKek(f.exportKey)};
+  }
+  /* prove a password. start(request) → {lid, response}; finish(lid, proof) → the server's answer.
+     Returns null when the password is wrong (the phone finds out itself; the server already counted the try). */
+  async function pwProve(secret, start, finish) {
+    const o = await opq(), a = o.client.startLogin({password:secret}), r = await start(a.startLoginRequest);
+    const f = o.client.finishLogin({clientLoginState:a.clientLoginState, loginResponse:r.response, password:secret, keyStretching:KS});
+    if (!f) return null;
+    return {kek:await exportKek(f.exportKey), res:await finish(r.lid, f.finishLoginRequest)};
+  }
+
+  window.Vault = {ITER, pwRegister, pwProve, b64, ub64, rnd, code, normCode, sha256, fromSecret, aes, enc, dec, encJSON, decJSON, genPair, pubJwk, importPub, importPriv, seal, open, backupLock, backupOpen,
     newKey:() => rnd(32), exportPriv:async kp => new Uint8Array(await C.exportKey('pkcs8', kp.privateKey)), te, td};
 })();
 
@@ -76,7 +97,7 @@
   async function sess(token) { const db = load(), s = db.sessions[token]; if (!s || s.exp < now()) err('auth', 'Please log in again'); const u = Object.values(db.users).find(x => x.uid === s.uid); if (!u || (u.devices[s.dev] || {}).revoked) err('auth', 'This device was logged out'); s.exp = now() + 7 * 864e5; return {db, s, u}; }
   const member = (db, bizId, uid) => { const b = db.biz[bizId]; if (!b) err('nf', 'Business not found'); const m = b.members[uid]; if (!m || m.status !== 'active') err('perm', 'You don’t have access to this business'); return {b, m}; };
   const newSession = (db, u, dev) => { const t = V.b64(V.rnd(24)); db.sessions[t] = {uid:u.uid, dev, exp:now() + 7 * 864e5}; return t; };
-  const bundle = u => ({uid:u.uid, phone:u.phone, name:u.nameBox, kind:u.kind, wrapPw:u.wrapPw, salt:u.salt, idPub:u.idPub, idPrivBox:u.idPrivBox, labels:u.labels, memberships:u.memberships});
+  const bundle = u => ({uid:u.uid, phone:u.phone, name:u.nameBox, kind:u.kind, wrapPw:u.wrapPw, idPub:u.idPub, idPrivBox:u.idPrivBox, labels:u.labels, memberships:u.memberships});
 
   const Cloud = {
     ROLES,
@@ -95,38 +116,70 @@
       o.hash = null; const t = V.b64(V.rnd(18)); o.ticket = {t, exp:now() + 6e5}; persist(); return {ticket:t, exists:!!db.users[phone]};
     },
     _ticket(phone, ticket) { const o = load().otps[phone]; if (!o || !o.ticket || o.ticket.t !== ticket || o.ticket.exp < now()) err('otp', 'Phone check expired. Start again.'); o.ticket = null; },
-    /* account: the server keeps a salted hash of the login proof, never the password or any key */
+    _peek(phone, ticket) { const db = load(), o = db.otps[phone], u = db.users[phone]; const okOtp = o && o.ticket && o.ticket.t === ticket && o.ticket.exp >= now(), okRec = u && u.recTicket && u.recTicket.t === ticket && u.recTicket.exp >= now(); if (!okOtp && !okRec) err('otp', 'Phone check expired. Start again.'); },
+    /* OPAQUE, the same as the real server: it keeps only a record, and each started check counts as a try */
+    async _opq() { const o = window.OPQ; if (!o || !o.server) err('net', 'The login part of the app did not load. Please refresh the page.'); await o.ready; const db = load(); if (!db.opSetup) { db.opSetup = o.server.createSetup(); persist(); } return {o, setup:db.opSetup}; },
+    _sig: (who, purpose, id) => V.sha256('reg:' + who + ':' + purpose + ':' + id + PEPPER),
+    async _okReg(who, purpose, r) { if (!r || typeof r.rec !== 'string' || r.rec.length !== 256 || !r.id || r.sig !== await this._sig(who, purpose, r.id)) err('bad', 'Something in the request is not right. Please update the app and try again.'); return {rec:r.rec, id:r.id}; },
+    async regStart(token, purpose, request, phone, ticket) {
+      await wait(150); const {o, setup} = await this._opq(); let who;
+      if (phone) { this._peek(phone, ticket); who = phone; } else { const {u} = await sess(token); who = u.phone; }
+      const id = V.b64(V.rnd(12)).replace(/[+/=]/g, 'x'), {registrationResponse} = o.server.createRegistrationResponse({serverSetup:setup, userIdentifier:purpose + ':' + who + ':' + id, registrationRequest:request});
+      return {response:registrationResponse, id, sig:await this._sig(who, purpose, id)};
+    },
+    async _begin(mode, kind, phone, u, request, extra) {
+      const {o, setup} = await this._opq(), op = u && u[kind === 'rec' ? 'opRec' : 'opPw'];
+      const r = o.server.startLogin({serverSetup:setup, userIdentifier:op ? kind + ':' + phone + ':' + op.id : kind + ':none:' + phone, registrationRecord:op ? op.rec : null, startLoginRequest:request});
+      const db = load(), lid = V.b64(V.rnd(15)).replace(/[+/=]/g, 'x'); db.pake = db.pake || {}; db.pake[lid] = Object.assign({st:r.serverLoginState, mode, phone, has:!!op, until:now() + 12e4}, extra || {}); persist();
+      return {lid, response:r.loginResponse};
+    },
+    async _end(lid, finish, mode, phone) {
+      const {o} = await this._opq(), db = load(), x = (db.pake || {})[lid]; if (x) delete db.pake[lid]; persist();
+      if (!x || x.until < now() || x.mode !== mode || x.phone !== phone) err('otp', 'That took too long. Please start again.');
+      try { o.server.finishLogin({serverLoginState:x.st, finishLoginRequest:finish}); } catch (e) { return {ok:false, x}; }
+      return {ok:x.has, x};
+    },
+    async _proof(u, field) { const t = V.b64(V.rnd(15)).replace(/[+/=]/g, 'x'); u[field] = {h:await V.sha256(t + PEPPER), until:now() + 18e4}; persist(); return t; },
+    async _useProof(u, field, tok) { const r = u[field]; u[field] = null; persist(); if (!r || r.until < now() || r.h !== await V.sha256(String(tok) + PEPPER)) err('pw', 'Please type your password again'); },
     async signup(phone, ticket, a) {
       await wait(250); const db = load(); this._ticket(phone, ticket); if (db.users[phone]) err('exists', 'This number already has an account. Log in instead.');
-      const u = {uid:pid(phone) + '_' + V.code(4), phone, kind:a.kind, created:new Date().toISOString(), salt:a.salt, authHash:await V.sha256(a.auth + PEPPER), wrapPw:a.wrapPw,
-        recSalt:a.recSalt || null, recHash:a.recAuth ? await V.sha256(a.recAuth + PEPPER) : null, wrapRec:a.wrapRec || null,
+      const u = {uid:pid(phone) + '_' + V.code(4), phone, kind:a.kind, created:new Date().toISOString(), opPw:await this._okReg(phone, 'pw', a.pw), wrapPw:a.wrapPw,
+        opRec:a.recOp ? await this._okReg(phone, 'rec', a.recOp) : null, wrapRec:a.wrapRec || null,
         idPub:a.idPub, idPrivBox:a.idPrivBox, nameBox:a.nameBox, labels:{}, memberships:[], devices:{[a.dev]:{name:a.devName, added:now(), last:now()}}, fails:0, lockUntil:0};
       db.users[phone] = u; log('Account created', u.uid); const token = newSession(db, u, a.dev); persist(); return {token, user:bundle(u)};
     },
     /* the same answer shape for unknown numbers, so nobody can test which numbers have accounts */
-    async loginStart(phone, dev) { await wait(200); const db = load(), u = db.users[phone]; return {salt:u ? u.salt : V.b64(new Uint8Array(await crypto.subtle.digest('SHA-256', V.te.encode(phone + PEPPER))).slice(0, 16)), newDevice:!u || !u.devices[dev] || !!u.devices[dev].revoked}; },
-    async login(phone, auth, dev, devName, ticket) {
-      await wait(300); const db = load(), u = db.users[phone];
-      if (u && u.lockUntil > now()) err('locked', `Too many wrong passwords. Try again in ${Math.ceil((u.lockUntil - now()) / 6e4)} min, or use your recovery code.`);
-      if (!u || await V.sha256(auth + PEPPER) !== u.authHash) { if (u) { u.fails++; if (u.fails >= 5) { u.lockUntil = now() + 15 * 6e4; u.fails = 0; log('Login locked for 15 min (5 wrong passwords)', u.uid); } persist(); } err('pw', 'Phone number or password is wrong'); }
-      if (!u.devices[dev] || u.devices[dev].revoked) { if (!ticket) err('otp-needed', 'New device — confirm with the code we sent'); this._ticket(phone, ticket); u.devices[dev] = {name:devName, added:now(), last:now()}; log('New device added', u.uid); }
+    async loginCheck(phone, dev) { await wait(150); const u = load().users[phone]; return {newDevice:!u || !u.devices[dev] || !!u.devices[dev].revoked}; },
+    async loginStart(phone, dev, devName, request, ticket) {
+      await wait(200); const u = load().users[phone], known = !!(u && u.devices[dev] && !u.devices[dev].revoked);
+      if (!known) { if (!ticket) err('otp-needed', 'New device — confirm with the code we sent'); this._ticket(phone, ticket); }
+      if (u) { if (u.lockUntil > now()) err('locked', `Too many wrong passwords. Try again in ${Math.ceil((u.lockUntil - now()) / 6e4)} min, or use your recovery code.`);
+        u.fails = (u.fails || 0) + 1; if (u.fails > 5) { u.lockUntil = now() + 15 * 6e4; u.fails = 0; log('Login locked for 15 min (5 wrong passwords)', u.uid); persist(); err('locked', 'Too many wrong passwords. Try again in 15 min, or use your recovery code.'); } persist(); }
+      return this._begin('login', 'pw', phone, u, request, {dev, devName, known});
+    },
+    async loginFinish(phone, dev, lid, finish) {
+      await wait(200); const {ok, x} = await this._end(lid, finish, 'login', phone); if (!ok || x.dev !== dev) err('pw', 'Phone number or password is wrong');
+      const db = load(), u = db.users[phone]; if (!x.known) { u.devices[dev] = {name:x.devName, added:now(), last:now()}; log('New device added', u.uid); }
       u.fails = 0; u.devices[dev].last = now(); const token = newSession(db, u, dev); persist(); return {token, user:bundle(u)};
     },
-    async recoverStart(phone, ticket) { await wait(200); const db = load(), u = db.users[phone]; this._ticket(phone, ticket); if (!u || !u.recSalt) err('norec', 'This account has no recovery code. Ask your business owner for a new invite key.'); const t = V.b64(V.rnd(18)); u.recTicket = {t, exp:now() + 6e5}; persist(); return {recSalt:u.recSalt, ticket:t}; },
-    async recoverFinish(phone, ticket, recAuth, a) {
-      await wait(250); const db = load(), u = db.users[phone]; if (!u || !u.recTicket || u.recTicket.t !== ticket || u.recTicket.exp < now()) err('otp', 'Start again');
-      if (await V.sha256(recAuth + PEPPER) !== u.recHash) { u.recFails = (u.recFails || 0) + 1; if (u.recFails >= 5) u.recTicket = null; persist(); err('rec', 'That recovery code doesn’t match'); }
-      if (!a) return {wrapRec:u.wrapRec};
-      Object.assign(u, {salt:a.salt, authHash:await V.sha256(a.auth + PEPPER), wrapPw:a.wrapPw, recSalt:a.recSalt, recHash:await V.sha256(a.recAuth + PEPPER), wrapRec:a.wrapRec, fails:0, lockUntil:0, recTicket:null, recFails:0});
+    async reauthStart(token, request) { await wait(150); const {u} = await sess(token); return this._begin('reauth', 'pw', u.phone, u, request); },
+    async reauthFinish(token, lid, finish) { const {u} = await sess(token); const {ok} = await this._end(lid, finish, 'reauth', u.phone); if (!ok) err('pw', 'Password is wrong'); return {tok:await this._proof(u, 'proofTok')}; },
+    async recoverStart(phone, ticket) { await wait(200); const db = load(), u = db.users[phone]; this._ticket(phone, ticket); if (!u || !u.opRec) err('norec', 'This account has no recovery code. Ask your business owner for a new invite key.'); const t = V.b64(V.rnd(18)); u.recTicket = {t, exp:now() + 6e5}; u.recFails = 0; persist(); return {ticket:t}; },
+    _recOk(u, t) { return u && u.recTicket && u.recTicket.t === t && u.recTicket.exp >= now(); },
+    async recLoginStart(phone, rt, request) { await wait(150); const u = load().users[phone]; if (!this._recOk(u, rt)) err('otp', 'Start again'); u.recFails = (u.recFails || 0) + 1; if (u.recFails > 5) { u.recTicket = null; persist(); err('otp', 'Start again'); } persist(); return this._begin('rec', 'rec', phone, u, request); },
+    async recLoginFinish(phone, rt, lid, finish) { const {ok} = await this._end(lid, finish, 'rec', phone), u = load().users[phone]; if (!ok) err('rec', 'That recovery code doesn’t match'); if (!this._recOk(u, rt)) err('otp', 'Start again'); return {wrapRec:u.wrapRec, tok:await this._proof(u, 'recTok')}; },
+    async recoverFinish(phone, rt, tok, a) {
+      await wait(250); const db = load(), u = db.users[phone]; if (!this._recOk(u, rt)) err('otp', 'Start again'); await this._useProof(u, 'recTok', tok);
+      Object.assign(u, {opPw:await this._okReg(phone, 'pw', a.pw), wrapPw:a.wrapPw, opRec:await this._okReg(phone, 'rec', a.recOp), wrapRec:a.wrapRec, fails:0, lockUntil:0, recTicket:null, recFails:0});
       Object.keys(db.sessions).forEach(k => { if (db.sessions[k].uid === u.uid) delete db.sessions[k]; });
       u.devices[a.dev] = Object.assign(u.devices[a.dev] || {added:now()}, {name:a.devName, last:now(), revoked:false}); log('Password reset with recovery code — all other devices logged out', u.uid);
       const token = newSession(db, u, a.dev); persist(); return {token, user:bundle(u)};
     },
-    async deleteAccount(token, auth) { await wait(250); const {db, u} = await sess(token); if (await V.sha256(auth + PEPPER) !== u.authHash) err('pw', 'Password is wrong');
+    async deleteAccount(token, tok) { await wait(250); const {db, u} = await sess(token); await this._useProof(u, 'proofTok', tok);
       Object.keys(db.biz).forEach(id => { const b = db.biz[id]; if (b.owner === u.uid) delete db.biz[id]; else if (b.members[u.uid]) delete b.members[u.uid]; });
-      Object.keys(db.sessions).forEach(k => { if (db.sessions[k].uid === u.uid) delete db.sessions[k]; }); Object.keys(db.users).forEach(ph => { if (db.users[ph].uid === u.uid) { delete db.users[ph]; delete (db.otps || {})[ph]; } }); db.log = (db.log || []).filter(x => x.who !== u.uid); persist(); return {ok:true}; },
-    async changePassword(token, oldAuth, a) { await wait(250); const {db, u, s} = await sess(token); if (await V.sha256(oldAuth + PEPPER) !== u.authHash) err('pw', 'Current password is wrong'); Object.assign(u, {salt:a.salt, authHash:await V.sha256(a.auth + PEPPER), wrapPw:a.wrapPw}); Object.keys(db.sessions).forEach(k => { if (db.sessions[k].uid === u.uid && k !== token) delete db.sessions[k]; }); log('Password changed — other devices logged out', u.uid); persist(); return {ok:true}; },
-    async newRecovery(token, auth, a) { await wait(250); const {u} = await sess(token); if (await V.sha256(auth + PEPPER) !== u.authHash) err('pw', 'Password is wrong'); Object.assign(u, {recSalt:a.recSalt, recHash:await V.sha256(a.recAuth + PEPPER), wrapRec:a.wrapRec}); log('New recovery code made — old one stops working', u.uid); persist(); return {ok:true}; },
+      Object.keys(db.sessions).forEach(k => { if (db.sessions[k].uid === u.uid) delete db.sessions[k]; }); Object.keys(db.users).forEach(ph => { if (db.users[ph].uid === u.uid) { delete db.users[ph]; delete (db.otps || {})[ph]; Object.keys(db.pake || {}).forEach(k => { if (db.pake[k].phone === ph) delete db.pake[k]; }); } }); db.log = (db.log || []).filter(x => x.who !== u.uid); persist(); return {ok:true}; },
+    async changePassword(token, tok, a) { await wait(250); const {db, u} = await sess(token); await this._useProof(u, 'proofTok', tok); Object.assign(u, {opPw:await this._okReg(u.phone, 'pw', a.pw), wrapPw:a.wrapPw}); Object.keys(db.sessions).forEach(k => { if (db.sessions[k].uid === u.uid && k !== token) delete db.sessions[k]; }); log('Password changed — other devices logged out', u.uid); persist(); return {ok:true}; },
+    async newRecovery(token, tok, a) { await wait(250); const {u} = await sess(token); await this._useProof(u, 'proofTok', tok); Object.assign(u, {opRec:await this._okReg(u.phone, 'rec', a.recOp), wrapRec:a.wrapRec}); log('New recovery code made — old one stops working', u.uid); persist(); return {ok:true}; },
     async me(token) { const {u} = await sess(token); persist(); return bundle(u); },
     async setLabel(token, bizId, box) { const {u} = await sess(token); u.labels[bizId] = box; persist(); },
     async devices(token) { const {u, s} = await sess(token); return Object.entries(u.devices).filter(([, d]) => !d.revoked).map(([id, d]) => ({id, name:d.name, added:d.added, last:d.last, current:id === s.dev})); },
@@ -140,7 +193,7 @@
       Object.entries(a.blobs || {}).forEach(([k, box]) => db.biz[id].blobs[k] = Object.assign({v:1, at:now()}, box));
       u.memberships.push(id); u.labels[id] = a.label; log('Business created', u.uid); persist(); return {bizId:id};
     },
-    async openBiz(token, bizId) { await wait(150); const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); const allow = ROLES[m.role]; const blobs = {}; allow.forEach(k => { if (b.blobs[k]) blobs[k] = b.blobs[k]; }); const ow = b.members[b.owner] || {}; return {role:m.role, keys:m.keys, pub:b.pub, privBox:allow.includes('sales') ? b.privBox : null, privBoxPrev:allow.includes('sales') ? b.privBoxPrev || null : null, blobs, owner:b.owner === u.uid, ownerUid:b.owner, ownerPub:ow.pub, aiOn:b.aiOn === true, aiName:b.aiName || null}; },
+    async openBiz(token, bizId) { await wait(150); const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); const allow = ROLES[m.role]; const blobs = {}; allow.forEach(k => { if (b.blobs[k]) blobs[k] = b.blobs[k]; }); const ow = b.members[b.owner] || {}; return {role:m.role, keys:m.keys, pub:b.pub, privBox:allow.includes('sales') ? b.privBox : null, privBoxPrev:allow.includes('sales') ? b.privBoxPrev || null : null, blobs, owner:b.owner === u.uid, ownerUid:b.owner, ownerPub:ow.pub, aiOn:b.aiOn === true, aiName:b.aiName || null, rotatePending:b.rotatePending === true}; },
     async setAi(token, bizId, on, name) { const {db, u} = await sess(token); const {b} = member(db, bizId, u.uid); if (b.owner !== u.uid) throw Object.assign(new Error('Only the owner can do this'), {code:'perm'}); b.aiOn = !!on; if (name) b.aiName = name; persist(); return {ok:true}; },
     async acceptTerms() { return {ok:true}; },
     async pending(token, bizId) { const {db, u} = await sess(token); const b = db.biz[bizId]; if (!b || !b.members[u.uid]) err('nf', 'Not in this business'); return b.members[u.uid].status; },
@@ -160,9 +213,9 @@
     },
     async members(token, bizId) { const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); if (m.role !== 'owner') err('perm', 'Only the owner sees the team'); return Object.entries(b.members).map(([uid, x]) => ({uid, role:x.role, status:x.status, phone:x.phone, pub:x.pub, nameBox:x.nameBox, joined:x.joined, me:uid === u.uid})); },
     async approve(token, bizId, uid, keys) { const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); if (m.role !== 'owner') err('perm', 'Only the owner can approve'); const x = b.members[uid]; if (!x) err('nf', 'Request not found'); x.keys = keys; x.status = 'active'; log('Member approved', u.uid); persist(); },
-    async decline(token, bizId, uid) { const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); if (m.role !== 'owner') err('perm', 'Only the owner can do this'); if (uid === u.uid) err('self', 'You can’t remove yourself'); delete b.members[uid]; const w = Object.values(db.users).find(x => x.uid === uid); if (w) { w.memberships = w.memberships.filter(z => z !== bizId); delete w.labels[bizId]; } log('Member removed', u.uid); persist(); },
+    async decline(token, bizId, uid) { const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); if (m.role !== 'owner') err('perm', 'Only the owner can do this'); if (uid === u.uid) err('self', 'You can’t remove yourself'); delete b.members[uid]; const w = Object.values(db.users).find(x => x.uid === uid); if (w) { w.memberships = w.memberships.filter(z => z !== bizId); delete w.labels[bizId]; } log('Member removed', u.uid); b.rotatePending = true; persist(); },
     /* after removing someone the owner's phone makes new keys and re-locks everything, so old keys open nothing */
-    async rotate(token, bizId, memberKeys, blobs, privBox, pub, vers, privBoxPrev) { const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); if (m.role !== 'owner') err('perm', 'Only the owner can do this'); if (vers && Object.keys(blobs).some(k => (b.blobs[k] ? b.blobs[k].v : 0) !== (vers[k] ?? 0))) err('conflict', 'Changed on another device — try again'); if (privBox) b.privBox = privBox; if (pub) { b.pub = pub; b.privBoxPrev = privBoxPrev || null; } Object.entries(memberKeys).forEach(([uid, k]) => { if (b.members[uid]) b.members[uid].keys = k; }); Object.entries(blobs).forEach(([k, box]) => { b.blobs[k] = {v:(b.blobs[k] ? b.blobs[k].v : 0) + 1, at:now(), iv:box.iv, ct:box.ct, by:u.uid}; }); log('Keys changed — removed member’s old key opens nothing now', u.uid); persist(); },
+    async rotate(token, bizId, memberKeys, blobs, privBox, pub, vers, privBoxPrev) { const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); if (m.role !== 'owner') err('perm', 'Only the owner can do this'); if (vers && Object.keys(blobs).some(k => (b.blobs[k] ? b.blobs[k].v : 0) !== (vers[k] ?? 0))) err('conflict', 'Changed on another device — try again'); if (privBox) b.privBox = privBox; if (pub) { b.pub = pub; b.privBoxPrev = privBoxPrev || null; } Object.entries(memberKeys).forEach(([uid, k]) => { if (b.members[uid]) b.members[uid].keys = k; }); Object.entries(blobs).forEach(([k, box]) => { b.blobs[k] = {v:(b.blobs[k] ? b.blobs[k].v : 0) + 1, at:now(), iv:box.iv, ct:box.ct, by:u.uid}; }); log('Keys changed — removed member’s old key opens nothing now', u.uid); b.rotatePending = false; persist(); },
     /* daily work reports: sealed on the worker's phone to the OWNER's public key — only the owner can open them */
     async sendReport(token, bizId, day, sealed) { const {db, u} = await sess(token); const {b} = member(db, bizId, u.uid); b.reports = (b.reports || []).filter(r => !(r.uid === u.uid && r.day === day)); b.reports.push({uid:u.uid, day, at:now(), sealed}); b.reports = b.reports.slice(-400); log('Day report sent (sealed for the owner)', u.uid); persist(); return {ok:true}; },
     async reports(token, bizId) { const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); if (m.role !== 'owner') err('perm', 'Only the owner sees reports'); return (b.reports || []).slice(); },
@@ -173,13 +226,13 @@
     /* incoming WhatsApp/Instagram/Gmail message: in production Meta calls our webhook; we seal it at once with the business public key */
     async webhook(bizId, msg) { const db = load(), b = db.biz[bizId]; if (!b) return; const sealed = await V.seal(b.pub, V.te.encode(JSON.stringify(msg)), 'inbox:' + bizId); b.inbox.push(Object.assign({at:now()}, sealed)); log('Message arrived and was sealed at once', 'webhook'); persist(); },
     async takeInbox(token, bizId) { const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); if (!ROLES[m.role].includes('sales')) return []; b.inbox = (b.inbox || []).map((x, i) => x.id ? x : Object.assign({id:'m' + Date.now().toString(36) + i}, x)); persist(); return b.inbox.slice(0, 200); },
-    async ackInbox(token, bizId, ids) { const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); if (!ROLES[m.role].includes('sales')) return {ok:false}; b.inbox = (b.inbox || []).filter(x => !ids.includes(x.id)); persist(); return {ok:true}; },
+    async ackInbox(token, bizId, ids, salesV) { const {db, u} = await sess(token); const {b, m} = member(db, bizId, u.uid); if (!ROLES[m.role].includes('sales')) return {ok:false}; const bl = (b.blobs || {}).sales; if (!bl || bl.v !== salesV) return {ok:false}; b.inbox = (b.inbox || []).filter(x => !ids.includes(x.id)); persist(); return {ok:true}; },
     /* what the server holds about you — shown in the app so anyone can check */
     async serverView(token, bizId) {
       const {db, u} = await sess(token); const cut = s => typeof s === 'string' && s.length > 44 ? s.slice(0, 40) + '…' : s;
       const deep = o => Array.isArray(o) ? o.map(deep) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, deep(v)])) : cut(o);
       const b = bizId ? db.biz[bizId] : null, mine = b && b.members[u.uid];
-      return {account:deep({phone:u.phone, created:u.created, salt:u.salt, authHash:u.authHash, wrappedAccountKey:u.wrapPw, recoveryHash:u.recHash, publicKey:u.idPub, lockedPrivateKey:u.idPrivBox, lockedName:u.nameBox, devices:Object.values(u.devices).map(d => ({name:d.name, revoked:!!d.revoked}))}),
+      return {account:deep({phone:u.phone, created:u.created, passwordRecord:u.opPw ? u.opPw.rec : null, wrappedAccountKey:u.wrapPw, recoveryRecord:u.opRec ? u.opRec.rec : null, publicKey:u.idPub, lockedPrivateKey:u.idPrivBox, lockedName:u.nameBox, devices:Object.values(u.devices).map(d => ({name:d.name, revoked:!!d.revoked}))}),
         business:b ? deep({id:b.id, created:b.created, yourRole:mine ? mine.role : null, members:Object.values(b.members).map(x => ({phone:x.phone, role:x.role, status:x.status})), lockedData:Object.fromEntries(Object.entries(b.blobs).map(([k, v]) => [k, {version:v.v, size:Math.round(v.ct.length * .75 / 1024 * 10) / 10 + ' KB', ciphertext:v.ct}])), waitingMessages:b.inbox.length, sealedDayReports:(b.reports || []).length}) : null,
         recentServerLog:db.log.filter(x => x.who === u.uid || x.who === 'webhook').slice(0, 8)};
     },

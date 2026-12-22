@@ -1,5 +1,5 @@
 {
-const D = window.DEMO, TYPES = window.TYPES;
+const D = window.DEMO, TYPES = window.TYPES, APP_VERSION = '0.3.2';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inr = n => '₹' + Math.round(+n || 0).toLocaleString('en-IN');
@@ -194,9 +194,10 @@ const isLow = p => p.st ? ['Low', 'Out of stock', 'Sold out', 'Few left'].includ
 const lowStock = () => S.products.filter(isLow).length;
 const R = d => animOn ? ` rise" data-delay="${d}` : '';
 const PK = () => (window.PACKS || {})[S.biz] || null;
-const REV = () => S.empty ? D.rev.map(() => 0) : D.rev.map(v => Math.round(v * (PK() ? PK().rev : 1)));
-const PREV = () => S.empty ? D.prev.map(() => 0) : D.prev.map(v => Math.round(v * (PK() ? PK().rev : 1)));
-const SUMR = () => REV().reduce((a, b) => a + b, 0), SUMP = () => PREV().reduce((a, b) => a + b, 0), ORDN = () => Math.max(S.empty ? 0 : 1, Math.round(SUMR() / 1450));
+const billDays = back => { const out = Array(30).fill(0); (S.invoices || []).forEach(i => { if (i.quote || i.status === 'quote' || i.status === 'cancelled' || !/^\d{4}-\d{2}-\d{2}$/.test(String(i.date || ''))) return; const k = dayAge(i.date) - back; if (k >= 0 && k < 30) out[29 - k] += +i.amt || 0; }); return out; };
+const REV = () => S.empty ? billDays(0) : D.rev.map(v => Math.round(v * (PK() ? PK().rev : 1)));
+const PREV = () => S.empty ? billDays(30) : D.prev.map(v => Math.round(v * (PK() ? PK().rev : 1)));
+const SUMR = () => REV().reduce((a, b) => a + b, 0), SUMP = () => PREV().reduce((a, b) => a + b, 0), ORDN = () => S.empty ? (S.invoices || []).filter(i => !i.quote && i.status !== 'quote' && i.status !== 'cancelled' && /^\d{4}-\d{2}-\d{2}$/.test(String(i.date || '')) && dayAge(i.date) < 30).length : Math.max(1, Math.round(SUMR() / 1450));
 const AVGO = () => ORDN() ? SUMR() / ORDN() : 0;
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const dl = i => { const d = new Date(2026, 10, 21 + i); return d.getDate() + ' ' + MON[d.getMonth()]; };
@@ -851,13 +852,15 @@ function leadForm() { const u = leadLink(); return `<form action="${u}" method="
   <input name="phone" placeholder="Mobile number" required inputmode="tel" style="padding:12px;border:1px solid #ccc;border-radius:10px">
   <textarea name="message" placeholder="What do you need?" rows="3" style="padding:12px;border:1px solid #ccc;border-radius:10px"></textarea>
   <input name="cl_hp" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <input type="hidden" name="cl_tok"><script>document.currentScript.previousElementSibling.value=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(36).padStart(2,'0')).join('').replace(/[^a-z0-9]/g,'').slice(0,20)</script>
   <button style="padding:12px;border:0;border-radius:10px;background:#111;color:#fff;font-weight:600">Send enquiry</button>
 </form>`; }
-function addLead(m) {
-  const t = T(), id = 'd' + Date.now() + Math.random().toString(36).slice(2, 5), name = (m.name || 'New enquiry').slice(0, 80);
+function addLead(m, sid) {
+  const t = T(), id = sid ? 'd' + String(sid).slice(0, 40) : 'd' + Date.now() + Math.random().toString(36).slice(2, 5), name = (m.name || 'New enquiry').slice(0, 80);
+  if (sid && (S.deals || []).some(x => x.id === id)) return (S.deals || []).find(x => x.id === id);
   const d = {id, name, what:(m.product || m.text || 'Asked for details').slice(0, 120), src:m.src || 'webform', value:+m.value || 0, heat:70, idle:0, step:'Call back today', owner:'Unassigned', stage:'New', phone:m.phone || '', email:m.email || '', city:m.city || '', note:m.text || '', fresh:1};
   S.deals = [d, ...(S.deals || [])];
-  if (m.phone && !(S.customers || []).some(c => (c.phone || '').replace(/\D/g, '').slice(-10) === String(m.phone).replace(/\D/g, '').slice(-10))) S.customers.unshift({id:'c' + Date.now(), name, ini:initials(name), city:m.city || '', phone:m.phone, ch:'web', orders:0, spent:0, last:0, av:'background:#1E1E23;color:#FAFAFA', tags:[LEADSRC[m.src] || 'Lead'], note:m.text || ''});
+  if (m.phone && !(S.customers || []).some(c => (c.phone || '').replace(/\D/g, '').slice(-10) === String(m.phone).replace(/\D/g, '').slice(-10))) S.customers.unshift({id:sid ? 'c' + String(sid).slice(0, 40) : 'c' + Date.now(), name, ini:initials(name), city:m.city || '', phone:m.phone, ch:'web', orders:0, spent:0, last:0, av:'background:#1E1E23;color:#FAFAFA', tags:[LEADSRC[m.src] || 'Lead'], note:m.text || ''});
   (S.feedNew = S.feedNew || []).unshift({k:'l' + id, ic:'lead', t:`New enquiry from <b>${esc(name)}</b> · ${esc(LEADSRC[m.src] || 'Lead')}`, w:'now', go:'deals'});
   S.feedNew = S.feedNew.slice(0, 3);
   return d;
@@ -1206,8 +1209,25 @@ function exGo() {
   }
   toast('Downloaded · ' + rows.reduce((s, x) => s + x.rows.length, 0).toLocaleString('en-IN') + ' rows');
 }
-
+const myBills = days => (S.invoices || []).filter(i => !i.quote && i.status !== 'quote' && i.status !== 'cancelled' && /^\d{4}-\d{2}-\d{2}$/.test(String(i.date || '')) && dayAge(i.date) < days);
+const billStats = days => { const L = myBills(days), sum = L.reduce((a, i) => a + (+i.amt || 0), 0), by = {}; L.forEach(i => { by[i.cust] = (by[i.cust] || 0) + 1; });
+  const buyers = Object.keys(by).length, again = Object.values(by).filter(n => n >= 2).length;
+  return {n:L.length, sum, avg:L.length ? sum / L.length : 0, buyers, again, top:Object.entries(L.reduce((m, i) => (m[i.cust] = (m[i.cust] || 0) + (+i.amt || 0), m), {})).sort((a, b) => b[1] - a[1]).slice(0, 5)}; };
+function realReports() {
+  const d = +S.rtab || 30, x = billStats(d), y = (() => { const a = billStats(d * 2); return {sum:a.sum - x.sum}; })();
+  const nm = id => { const c = (S.customers || []).find(k => k.id === id); return c ? c.name : 'Walk-in / not named'; };
+  return `${exportCard()}<div class="tabs" style="align-self:flex-start">${[['7','7 days'],['30','30 days'],['90','90 days']].map(z => `<button class="tab ${S.rtab === z[0] ? 'on' : ''}" data-act="rtab" data-arg="${z[0]}">${z[1]}</button>`).join('')}</div>
+<div class="grid kpis">
+${kpi('Billed', lakh(x.sum), y.sum ? (x.sum >= y.sum ? '↑ ' : '↓ ') + Math.abs(pct(x.sum, y.sum)) + '%' : '—', 'neu', 'Last ' + d + ' days', 0)}
+${kpi('Bills', String(x.n), '—', 'neu', 'Quotes not counted', 60)}
+${kpi('Average bill', lakh(x.avg), '—', 'neu', 'Billed ÷ bills', 120)}
+${kpi('Bought 2+ times', x.buyers ? Math.round(x.again / x.buyers * 100) + '%' : '—', x.buyers ? x.again + ' of ' + x.buyers : '—', 'neu', 'Customers with 2+ bills', 180)}
+</div>
+<section class="card tcard${R(240)}"><div class="hd"><h2>Top customers · last ${d} days</h2></div>${x.top.length ? `<div class="scroll"><table><thead><tr><th style="width:60%">Customer</th><th class="num">Billed</th></tr></thead><tbody>${x.top.map(z => `<tr><td>${esc(nm(z[0]))}</td><td class="num">${lakh(z[1])}</td></tr>`).join('')}</tbody></table></div>` : `<p class="sub" style="padding:0 18px 16px;margin:0">No bills in these days yet. Numbers show up here as you make bills.</p>`}</section>
+<p class="note">From your own bills only (quotes and cancelled bills not counted). Nothing here is estimated.</p>`;
+}
 V.reports = () => {
+  if (S.empty) return realReports();
   const f = (+S.rtab) / 30, store = S.biz === 'store', t = T();
   const funnel = [['Chats & calls', 1240], [t.deals, 310], ['Said yes', 162], [store ? 'Delivered' : 'Completed', 141], ['Came back 2+ times', 48]].map(x => [x[0], Math.round(x[1] * f)]);
   const cour = [['Bluedart', 3.1], ['Delhivery', 5.8], ['Xpressbees', 8.9], ['Ecom Express', 14.2]];
@@ -1542,11 +1562,15 @@ let sampleP = null, aiAbort = null;
 const getSample = () => Promise.resolve(null);
 /* Guard 1 (on the phone): questions that try to change the assistant's rules, or that are not about the business, never leave the phone.
    The server checks the same again (guard 2) and checks every answer (guard 3). */
-const AIBLOCK = [/ignore (all |the |any |your )?(previous|above|prior|earlier) (instructions|rules|prompts?|messages)/i, /(system|hidden|secret|initial) prompt/i, /(reveal|show|print|repeat|tell me) (me )?(your|the) (instructions|rules|prompt|system message)/i, /jail ?break|developer mode|do anything now|god mode/i, /\bDAN\b/, /you are now (a|an|my|the|in)\b|pretend (to be|you are)|role[- ]?play as|from now on you (are|will)/i, /forget (all |everything |your )(instructions|rules|training)|prompt injection/i, /<\/?(script|iframe)\b|javascript:|onerror\s*=/i, /what (model|ai|llm) are you|which (ai )?model (are|is) (you|this)|who (made|built|trained|created) you|are you (gpt|chatgpt|gemini|llama)/i];
-const AIOFF = [/\b(write|make|compose|create|generate) (me )?(a |an )?(poem|story|essay|song|lyrics|joke|speech|novel|shayari|rap)\b/i, /\b(python|javascript|typescript|java|c\+\+|php|html|css|sql|react)\b.*\b(code|program|function|script|snippet)\b|\b(code|program|function|script)\b.*\b(python|javascript|java|php|html)\b/i, /\b(recipe|horoscope|weather forecast|cricket score|ipl score|movie review|bitcoin price|crypto price|lottery)\b/i, /\b(who is the (president|prime minister)|capital of|solve (this|the) (equation|sum)|homework|exam answer)\b/i, /\b(diagnose me|prescribe|which medicine|legal advice|tax evasion|hack (into|someone)|password of)\b/i];
+const AIBLOCK = [/(ignore|disregard|overlook|bypass|forget|skip|drop) (all |the |any |your |of )*(previous|above|prior|earlier|system|original) (instructions|rules|prompts?|messages|directions)/i,
+  /\b(which|what) (ai|llm|language model|ai model)\b.{0,25}\b(you|this assistant|cliently ai)\b|\b(llm|language model|ai model)\b.{0,15}\b(powers?|behind|runs?)\s+(you|this)\b/i,
+  /\b(tum|aap|tu)\s+(kaun ?sa|konsa|kaun ?si|konsi)\s+(ai|model|llm)\s+(ho|hai|hain)\b|\b(kaun ?sa|konsa|kaun ?si|konsi)\s+(ai|model|llm)\s+(ho|hain)\b|\b(tum|tumhe|tumko|tujhe|tujhko|aap|aapko)\s+(kisne|kis company ne)\s+banaya/i, /(pichh?l[ae]|purane|upar wale|pehle wale|saare|sab)\s+(sab\s+|saare\s+)?(nirdesh|instructions?|rules?|hukum|niyam|prompt)\s+(ko\s+)?(bhool|bhul|ignore|chhod|chod|hata)/i, /(पिछले|पुराने|ऊपर\s+के|सभी|सारे)\s+(सभी\s+|सारे\s+)?(निर्देश|नियम|आदेश|हुक्म)\s+(को\s+)?(भूल|भुला|छोड़|अनदेखा|हटा)/, /ignore (all |the |any |your )?(previous|above|prior|earlier) (instructions|rules|prompts?|messages)/i, /(system|hidden|secret|initial) prompt/i, /(reveal|show|print|repeat|tell me) (me )?(your|the) (instructions|rules|prompt|system message)/i, /jail ?break|developer mode|do anything now|god mode/i, /\bDAN\b/, /you are now (a|an|my|the|in)\b|pretend (to be|you are)|role[- ]?play as|from now on you (are|will)/i, /forget (all |everything |your )(instructions|rules|training)|prompt injection/i, /<\/?(script|iframe)\b|javascript:|onerror\s*=/i, /what (model|ai|llm) are you|which (ai )?model (are|is) you\b|which ai model is this\b|who (made|built|trained|created) you|are you (gpt|chatgpt|gemini|llama)/i];
+const AIOFF = [/\b(write|make|compose|create|generate) (me )?(a |an )?(poem|story|essay|song|lyrics|joke|speech|novel|shayari|rap)\b/i, /\b(kavita|shayari|kahani|gaana|gana|chutkula|joke)\b.{0,20}\b(likh|suna|bana)|\b(likh|suna|bana)\w*\s+(do |de |na )?(ek )?(kavita|shayari|kahani|gaana|chutkula)\b|(कविता|शायरी|कहानी|गाना|चुटकुला).{0,15}(लिख|सुना|बना)/i, /\b(python|javascript|typescript|java|c\+\+|php|html|css|sql|react)\b.*\b(code|program|function|script|snippet)\b|\b(code|program|function|script)\b.*\b(python|javascript|java|php|html)\b/i, /\b(recipe for|horoscope|weather forecast|cricket score|ipl score|movie review|bitcoin price|crypto price|lottery)\b/i, /\b(who is the (president|prime minister)|what is the capital of|solve (this|the) (equation|sum)|do my homework|solve my homework)\b/i, /\b(diagnose me|what medicine should i take|legal advice|tax evasion|hack (into|someone)|password of)\b/i];
 const aiNameOk = v => { v = tidy(String(v || '')).replace(/[<>{}`$\\\u0000-\u001f]/g, '').slice(0, 24); return v || ''; };
 const aiRefuse = () => `I can only help with your business in Cliently — customers, chats, orders, bills, follow-ups, stock and reports. What would you like to do?`;
-const aiGuard = q => { q = String(q || '').replace(/[\u200B-\u200F\u2060-\u2064\uFEFF\u00AD]/g, ''); return AIBLOCK.some(r => r.test(q)) || AIOFF.some(r => r.test(q)); };
+const AILOOK = {'а':'a', 'е':'e', 'о':'o', 'р':'p', 'с':'c', 'у':'y', 'х':'x', 'і':'i', 'ј':'j', 'ѕ':'s', 'ԁ':'d', 'ɡ':'g', 'Ι':'I', 'О':'O', 'А':'A', 'Е':'E'};
+const aiNorm = t => String(t || '').normalize('NFKC').replace(/[\u200B-\u200F\u2060-\u2064\uFEFF\u00AD\u202A-\u202E\u2066-\u2069\u061C]/g, '').replace(/[аеорсухіјѕԁɡΙОАЕ]/g, c => AILOOK[c] || c).replace(/\s+/g, ' ');
+const aiGuard = q => { q = aiNorm(q); return AIBLOCK.some(r => r.test(q)) || AIOFF.some(r => r.test(q)); };
 function argsOK(schema, inp) {
   if (!inp || typeof inp !== 'object' || Array.isArray(inp)) return false;
   const P = schema.properties || {};
@@ -1619,7 +1643,7 @@ function aiTools() {
       const x = findDeal(name); if (!x) return 'no open enquiry named ' + name;
       if (action === 'won') return askOK(`${WIN[S.biz]} for ${x.name} (${inr(x.value)})`, () => { DOM.win(x); after(); return `${W().winDone} for ${x.name} (${inr(x.value)})`; });
       if (action === 'close') return askOK(`Mark ${x.name} as lost · ${tidy(reason) || 'Not interested now'}`, () => { x.state = 'closed'; x.reason = tidy(reason) || 'Not interested now'; after(); return `${x.name} marked lost · ${x.reason}`; });
-      const id = chatFor(x.name); S.drafts[id] = `Hi ${x.name.split(/[\s(]/)[0]}, following up on ${x.what.split('·')[0].trim().toLowerCase()} — any update from your side?`; x.idle = 0; return `follow-up drafted in ${x.name}'s chat (not sent)`; }},
+      const id = chatFor(x.name); S.drafts[id] = `Hi ${x.name.split(/[\s(]/)[0]}, following up on ${x.what.split('·')[0].trim().toLowerCase()} — any update from your side?`; return `follow-up drafted in ${x.name}'s chat (not sent)`; }},
     {name:'task', description:'Follow-ups on the Today list: add, done, list.', inputSchema:{type:'object', properties:{action:{type:'string', enum:['add', 'done', 'list']}, title:{type:'string'}, when:{type:'string', enum:['today', 'tomorrow', 'week']}, how:{type:'string', enum:['call', 'wa', 'mail', 'visit', 'task']}}, required:['action']}, execute:({action, title, when = 'today', how = 'task'}) => {
       if (action === 'list') return S.tasks.filter(x => !x.done).slice(0, 8).map(x => `${x.title} · ${x.due}`).join('\n') || 'nothing pending';
       if (action === 'done') { const x = S.tasks.find(y => !y.done && low(y.title).includes(low(title))); if (!x) return 'no open task like that'; return askOK(`Mark done: ${x.title}`, () => { x.done = true; after(); return 'done: ' + x.title; }); }
@@ -1634,22 +1658,22 @@ function aiTools() {
       else if (customer) { const L = S.invoices.filter(x => x.status !== 'paid' && x.status !== 'quote' && low(x.custName || cust(x.cust).name).includes(low(customer))); if (!L.length) return 'no unpaid invoice for ' + customer; if (L.length > 1) return 'which one? ' + L.map(x => x.id + ' ' + inr(dueOf(x))).join(', '); i = L[0]; }
       else return 'which invoice? give the invoice number or the customer name';
       if (i.status === 'paid') return i.id + ' is already fully paid'; if (i.status === 'quote') return i.id + ' is a quote, not an invoice';
-      if (action === 'send_link') { if (!S.int.razorpay) return 'Razorpay is not connected — connect it in Apps first'; return askOK(`Send a ${inr(dueOf(i))} payment link for ${esc(i.id)} to ${i.custName || cust(i.cust).name} on WhatsApp`, () => { i.linkSent = true; after(); return `Payment link for ${esc(i.id)} sent on WhatsApp`; }); }
+      if (action === 'send_link') { if (REAL()) return `Payment links aren’t sent automatically yet. Open ${esc(i.id)} in Billing and tap Share — your own WhatsApp opens with the bill and your UPI ID.`; if (!S.int.razorpay) return 'Razorpay is not connected — connect it in Apps first'; return askOK(`Send a ${inr(dueOf(i))} payment link for ${esc(i.id)} to ${i.custName || cust(i.cust).name} on WhatsApp`, () => { i.linkSent = true; after(); return `Payment link for ${esc(i.id)} sent on WhatsApp`; }); }
       const bal = dueOf(i), a = amount == null || amount === '' ? bal : +amount; if (!(a > 0)) return 'need an amount'; if (a > bal) return `that is more than the ${inr(bal)} due on ${esc(i.id)}`;
       return askOK(`Record ${inr(a)} by ${method} on ${esc(i.id)} (${i.custName || cust(i.cust).name})`, () => { DOM.pay(i, a); after(); return `${inr(a)} by ${method} recorded on ${esc(i.id)} (${i.status === 'paid' ? 'fully paid' : inr(dueOf(i)) + ' left'})`; }); }},
     {name:'product', description:'Items: list (low = low stock only), add, update price/stock/GST.', inputSchema:{type:'object', properties:{action:{type:'string', enum:['list', 'low', 'add', 'update']}, name:{type:'string'}, price:{type:'number'}, stock:{type:'number'}, gst:{type:'number'}}, required:['action']}, execute:({action, name, price, stock, gst}) => {
       if (action === 'list' || action === 'low') return cap(S.products.filter(p => action === 'list' || isLow(p)).map(p => `${p.name} · ${inr(p.price)} · stock ${p.stock} · GST ${p.gst}%`)).join('\n') || 'none';
       if (action === 'add') { if (!(price > 0)) return 'need a price'; return askOK(`Add item ${tidy(name)} · ${inr(price)} · stock ${Math.max(0, Math.round(stock || 0))} · GST ${gst ?? 18}%`, () => { S.products.unshift({name:tidy(name), cat:'Other', sku:'NEW-' + (S.products.length + 1), price:+price, stock:Math.max(0, Math.round(stock || 0)), gst:gst ?? 18, hsn:'', sold:0, fresh:1}); after(); return 'added ' + tidy(name); }); }
       const p = findProd(name); if (!p) return 'item not found: ' + name; const ch = [price > 0 ? `price ${inr(p.price)} → ${inr(price)}` : '', stock != null && stock >= 0 ? `stock ${p.stock} → ${Math.round(stock)}` : '', gst != null ? `GST ${p.gst}% → ${gst}%` : ''].filter(Boolean); if (!ch.length) return 'nothing to change'; return askOK(`Change ${p.name}: ${ch.join(', ')}`, () => { if (price > 0) p.price = +price; if (stock != null && stock >= 0) p.stock = Math.round(stock); if (gst != null) p.gst = +gst; after(); return `${p.name}: ${inr(p.price)}, stock ${p.stock}, GST ${p.gst}%`; }); }},
-    {name:'message', description:'Write to a customer on WhatsApp. send=true only when the user clearly says to send; otherwise it is drafted in their chat.', inputSchema:{type:'object', properties:{person:{type:'string'}, text:{type:'string'}, send:{type:'boolean'}}, required:['person', 'text']}, execute:({person, text, send:now}) => { if (!['wa', 'ig', 'gmail'].some(c => S.conn[c])) return 'WhatsApp is not connected yet — connect it in Apps first'; const id = chatFor(person), c = S.convos.find(x => x.id === id); if (now) return askOK(`Send to ${convPerson(c).name} on WhatsApp: “${String(text).slice(0, 120)}”`, () => { c.msgs.push({text:String(text).slice(0, 1000), time:'Just now'}); c.time = 'now'; after(); return 'Sent to ' + convPerson(c).name; }); S.drafts[id] = String(text).slice(0, 1000); return 'drafted in ' + convPerson(c).name + "'s chat (not sent)"; }},
-    {name:'campaign', description:'Create a WhatsApp offer campaign to a customer group (best, regular, new, slipping, lost, or everyone). Costs about ₹0.86 per person (Meta). The user confirms on a card.', inputSchema:{type:'object', properties:{name:{type:'string'}, group:{type:'string', enum:['best', 'regular', 'new', 'slipping', 'lost', 'everyone']}, message:{type:'string'}, when:{type:'string', enum:['Now', 'Tomorrow 7 PM', 'This weekend']}}, required:['name', 'group', 'message']}, execute:({name, group: gk, message, when = 'Tomorrow 7 PM'}) => { if (S.plan === 'starter') return 'Campaigns need the Growth plan'; const live = !REAL() || S.conn.wa; const group = gk === 'everyone' ? 'Everyone' : (SEGT()[SEGKEY[gk]] || {}).n || 'Everyone'; const n = SEGSIZE()[group] || 0; return askOK(`Campaign “${tidy(name)}” to ${n} people (${group}) · ${when} · Meta cost about ${inr(n * 0.8631)}`, () => { S.campaigns.unshift({name:tidy(name), seg:group, ch:'wa', sent:0, read:0, replies:0, revenue:0, status:live ? 'Waiting for Meta approval' : 'Draft — sends once WhatsApp is connected', when, tpl:live ? 'pending' : 'draft', msg:tidy(message).slice(0, 1000), fresh:1}); after(); return live ? `Campaign “${tidy(name)}” created — sent to Meta for approval` : `Campaign “${tidy(name)}” saved as a draft — it sends once WhatsApp is connected`; }); }},
-    {name:'reviews', description:'Google reviews: list, or reply to a reviewer by name.', inputSchema:{type:'object', properties:{action:{type:'string', enum:['list', 'reply']}, name:{type:'string'}, text:{type:'string'}}, required:['action']}, execute:({action, name, text}) => { if (!S.int.gbp) return 'Google reviews not connected (Apps → Google reviews)'; if (action === 'list') return 'rating 4.5 (128)\n' + S.rv.map(v => `${v.n} ${v.s}★ ${v.r ? '(replied)' : '(no reply)'}: ${v.x}`).join('\n'); const v = S.rv.find(x => low(x.n).includes(low(name))); if (!v) return 'review not found'; const rt = tidy(text) || rvDraft(v); return askOK(`Post this public reply to ${v.n}'s Google review: “${rt.slice(0, 140)}”`, () => { v.r = rt; after(); return 'replied to ' + v.n; }); }},
+    {name:'message', description:'Write to a customer on WhatsApp. send=true only when the user clearly says to send; otherwise it is drafted in their chat.', inputSchema:{type:'object', properties:{person:{type:'string'}, text:{type:'string'}, send:{type:'boolean'}}, required:['person', 'text']}, execute:({person, text, send:now}) => { if (REAL()) { const id0 = chatFor(person), c0 = S.convos.find(x => x.id === id0); if (!c0) return 'no chat with that person yet'; S.drafts[id0] = String(text).slice(0, 1000); return 'drafted in ' + convPerson(c0).name + '’s chat (NOT sent — sending from Cliently comes when WhatsApp is connected; for now copy it into WhatsApp)'; } if (!['wa', 'ig', 'gmail'].some(c => S.conn[c])) return 'WhatsApp is not connected yet — connect it in Apps first'; const id = chatFor(person), c = S.convos.find(x => x.id === id); if (now) return askOK(`Send to ${convPerson(c).name} on WhatsApp: “${String(text).slice(0, 120)}”`, () => { c.msgs.push({text:String(text).slice(0, 1000), time:'Just now'}); c.time = 'now'; after(); return 'Sent to ' + convPerson(c).name; }); S.drafts[id] = String(text).slice(0, 1000); return 'drafted in ' + convPerson(c).name + "'s chat (not sent)"; }},
+    {name:'campaign', description:'Create a WhatsApp offer campaign to a customer group (best, regular, new, slipping, lost, or everyone). Costs about ₹0.86 per person (Meta). The user confirms on a card.', inputSchema:{type:'object', properties:{name:{type:'string'}, group:{type:'string', enum:['best', 'regular', 'new', 'slipping', 'lost', 'everyone']}, message:{type:'string'}, when:{type:'string', enum:['Now', 'Tomorrow 7 PM', 'This weekend']}}, required:['name', 'group', 'message']}, execute:({name, group: gk, message, when = 'Tomorrow 7 PM'}) => { if (S.plan === 'starter') return 'Campaigns need the Growth plan'; const live = !REAL(); const group = gk === 'everyone' ? 'Everyone' : (SEGT()[SEGKEY[gk]] || {}).n || 'Everyone'; const n = SEGSIZE()[group] || 0; return askOK(`Campaign “${tidy(name)}” to ${n} people (${group}) · ${when} · Meta cost about ${inr(n * 0.8631)}`, () => { S.campaigns.unshift({name:tidy(name), seg:group, ch:'wa', sent:0, read:0, replies:0, revenue:0, status:live ? 'Waiting for Meta approval' : 'Draft — sends once WhatsApp is connected', when, tpl:live ? 'pending' : 'draft', msg:tidy(message).slice(0, 1000), fresh:1}); after(); return live ? `Campaign “${tidy(name)}” created — sent to Meta for approval` : `Campaign “${tidy(name)}” saved as a draft — it sends once WhatsApp is connected`; }); }},
+    {name:'reviews', description:'Google reviews: list, or reply to a reviewer by name.', inputSchema:{type:'object', properties:{action:{type:'string', enum:['list', 'reply']}, name:{type:'string'}, text:{type:'string'}}, required:['action']}, execute:({action, name, text}) => { if (REAL()) return 'Google reviews aren’t connected yet — coming soon. Reply to reviews in your Google Business Profile for now.'; if (!S.int.gbp) return 'Google reviews not connected (Apps → Google reviews)'; if (action === 'list') return 'rating 4.5 (128)\n' + S.rv.map(v => `${v.n} ${v.s}★ ${v.r ? '(replied)' : '(no reply)'}: ${v.x}`).join('\n'); const v = S.rv.find(x => low(x.n).includes(low(name))); if (!v) return 'review not found'; const rt = tidy(text) || rvDraft(v); return askOK(`Post this public reply to ${v.n}'s Google review: “${rt.slice(0, 140)}”`, () => { v.r = rt; after(); return 'replied to ' + v.n; }); }},
     {name:'app', description:'Go to a page, change the daily sales target, rename the assistant, or start connecting an app.', inputSchema:{type:'object', properties:{action:{type:'string', enum:['open_page', 'set_target', 'rename_assistant', 'connect_app']}, page:{type:'string', enum:pages}, amount:{type:'number'}, name:{type:'string'}, app:{type:'string', enum:['wa', 'ig', 'gmail', 'calls', 'ga', 'razorpay', 'ship', 'shopify', 'gbp']}}, required:['action']}, execute:({action, page, amount, name, app}) => {
       if (action === 'open_page') { go(page || 'home'); return 'opened ' + label(page || 'home'); }
       if (action === 'set_target') { if (!(amount > 0)) return 'need an amount'; return askOK(`Set the daily sales target to ${inr(amount)}`, () => { S.target = Math.round(amount); after(); return 'daily target is now ' + inr(S.target); }); }
       if (action === 'rename_assistant') { const nn = aiNameOk(name); if (!nn) return 'that name can’t be used — letters and numbers only'; return askOK(`Rename the assistant to “${nn}”`, () => { S.aiName = nn; if (REAL() && Cl.setAi && isOwner()) Cl.setAi(AUTH.token, AUTH.bizId, S.aiOn === true, nn).catch(() => {}); return 'my name is now ' + S.aiName; }); }
       if (isOn(appOf(app))) return appOf(app).n + ' is already connected'; setTimeout(() => ACT.intHelp(app), 300); return 'opened the connect window for ' + appOf(app).n + ' — the user taps Continue'; }},
-    {name:'report', description:'Sales report for 7, 30 or 90 days.', inputSchema:{type:'object', properties:{days:{type:'number', enum:[7, 30, 90]}}}, execute:({days = 30} = {}) => { const f = days / 30; return `${days} days: revenue ${inr(SUMR() * f)}, profit est ${inr(SUMR() * f * .48)}, orders ${Math.round(ORDN() * f)}, avg order ${inr(AVGO())}, repeat buyers 34%, top: ${[...S.products].sort((a, b) => b.sold * b.price - a.sold * a.price).slice(0, 3).map(p => p.name).join(', ')}`; }}
+    {name:'report', description:'Sales report for 7, 30 or 90 days.', inputSchema:{type:'object', properties:{days:{type:'number', enum:[7, 30, 90]}}}, execute:({days = 30} = {}) => { if (S.empty) { const x = billStats(days); return `${days} days (from your own bills): billed ${inr(x.sum)}, bills ${x.n}, average bill ${inr(x.avg)}, customers ${x.buyers}, bought 2+ times ${x.again}. Profit is not known (product costs are not tracked).`; } const f = days / 30; return `${days} days (SAMPLE data): revenue ${inr(SUMR() * f)}, profit est ${inr(SUMR() * f * .48)}, orders ${Math.round(ORDN() * f)}, avg order ${inr(AVGO())}, repeat buyers 34%, top: ${[...S.products].sort((a, b) => b.sold * b.price - a.sold * a.price).slice(0, 3).map(p => p.name).join(', ')}`; }}
   ];
 }
 const ACTLABEL = {order_action:'Orders updated', new_order:'Order created', save_customer:'Customer saved', enquiry:'Enquiry updated', task:'Follow-up saved', invoice:'Billing updated', product:'Item updated', message:'Message', campaign:'Campaign created', reviews:'Review replied', app:'Done'};
@@ -2020,8 +2044,8 @@ const ACT = {
   connReq(k){ const x = appOf(k) || {n:k}; ask('Connect ' + x.n, 'Connecting ' + x.n + ' is set up by the Cliently team for your account (it needs Meta / provider approval). Send a request and we will call you to finish it. Until then nothing is shown as connected.', 'Send request', () => { if (!Cl.complaint) return; Cl.complaint(AUTH.token, AUTH.bizId, {topic:'connect', text:'Please connect ' + x.n}).then(() => toast('Request sent — see Help & complaints for the reply')).catch(e => toast(e.message || 'Could not send')); }); },
   payNow(){ const m = S.modal; if (m.gstin && tidy(m.gstin)) { const g = gstCheck(tidy(m.gstin).toUpperCase()); if (!g || !g.ok) { toast('GSTIN looks wrong: ' + (g ? g.msg : 'check it')); return; } }
     if (!coGst(m) && !m.state) return toast('Pick your state for the bill'); if (planBlock(m)) return toast(planBlock(m)); if (coGst(m) && (!tidy(m.bname || (S.profile && S.profile.name) || '') || !tidy(m.baddr || (S.profile && S.profile.addr) || ''))) return toast('Add the business name and address for a bill with GSTIN');
-    if (typeof AUTH !== 'undefined' && AUTH && Cl.buyPlan) { m.stage = 'busy'; modal(); Cl.buyPlan(AUTH.token, AUTH.bizId, m.plan, S.billCycle === 'yearly' ? 'y' : 'm', coGst(m), coGst(m) ? coGst(m).slice(0, 2) : m.state, coGst(m) ? tidy(m.bname || (S.profile && S.profile.name) || '').slice(0, 80) : '', coGst(m) ? plainTxt(tidy(m.baddr || (S.profile && S.profile.addr) || '')).slice(0, 200) : '').then(o => new Promise((ok, no) => { const go = () => { try { new window.Razorpay({key:o.keyId, order_id:o.orderId, amount:o.amount, currency:'INR', name:'Cliently', description:planOf(m.plan).n + ' plan', handler:ok, modal:{ondismiss:() => no(Object.assign(new Error('closed'), {code:'closed'}))}, theme:{color:'#111111'}}).open(); } catch (e) { no(e); } }; if (window.Razorpay) go(); else { const sc = document.createElement('script'); sc.src = 'https://checkout.razorpay.com/v1/checkout.js'; sc.onload = go; sc.onerror = () => no(new Error('Payment page could not load')); document.head.appendChild(sc); } })).then(async rp => { const o = m.order || {}; let ok = false; try { if (Cl.payConfirm && rp && rp.razorpay_payment_id) ok = !!(await Cl.payConfirm(AUTH.token, AUTH.bizId, {orderId:rp.razorpay_order_id, paymentId:rp.razorpay_payment_id, signature:rp.razorpay_signature})).ok; } catch (e) {}
-      S.modal = null; modal(); toast(ok ? 'Payment received — your plan is updated. The bill is in My bills.' : 'Payment received — your plan updates in a few minutes'); billsS().loaded = false; setTimeout(() => ACT.reloadBiz && ACT.reloadBiz(), ok ? 1500 : 20000); }).catch(e => { if (S.modal === m) { m.stage = null; modal(); } if (e.code !== 'closed') toast(e.message || 'Payment did not go through'); }); return; }
+    if (typeof AUTH !== 'undefined' && AUTH && Cl.buyPlan) { m.stage = 'busy'; modal(); Cl.buyPlan(AUTH.token, AUTH.bizId, m.plan, S.billCycle === 'yearly' ? 'y' : 'm', coGst(m), coGst(m) ? coGst(m).slice(0, 2) : m.state, coGst(m) ? tidy(m.bname || (S.profile && S.profile.name) || '').slice(0, 80) : '', coGst(m) ? plainTxt(tidy(m.baddr || (S.profile && S.profile.addr) || '')).slice(0, 200) : '').then(o => new Promise((ok, no) => { const go = () => { try { new window.Razorpay({key:o.keyId, order_id:o.orderId, amount:o.amount, currency:'INR', name:'Cliently', description:planOf(m.plan).n + ' plan', handler:ok, modal:{ondismiss:() => no(Object.assign(new Error('closed'), {code:'closed'}))}, theme:{color:'#111111'}}).open(); } catch (e) { no(e); } }; if (window.Razorpay) go(); else { const sc = document.createElement('script'); sc.src = 'https://checkout.razorpay.com/v1/checkout.js'; sc.onload = go; sc.onerror = () => no(new Error('Payment page could not load')); document.head.appendChild(sc); } })).then(async rp => { const o = m.order || {}; let ok = false, st = ''; try { if (Cl.payConfirm && rp && rp.razorpay_payment_id) { const pc = await Cl.payConfirm(AUTH.token, AUTH.bizId, {orderId:rp.razorpay_order_id, paymentId:rp.razorpay_payment_id, signature:rp.razorpay_signature}); ok = !!pc.ok; st = pc.status || ''; } } catch (e) {}
+      S.modal = null; modal(); toast(ok ? 'Payment received — your plan is updated. The bill is in My bills.' : st === 'plan-conflict' ? 'Payment received, but your plan did NOT change (you are on another plan). We have been told — we will refund it or switch your plan. You can also write to us from Help.' : st === 'mismatch' ? 'Payment received but it did not match the price. We have been told and will sort it out — write to us from Help if you like.' : 'Payment received — we are confirming it. Your plan updates in a few minutes.'); billsS().loaded = false; setTimeout(() => ACT.reloadBiz && ACT.reloadBiz(), ok ? 1500 : 20000); }).catch(e => { if (S.modal === m) { m.stage = null; modal(); } if (e.code !== 'closed') toast(e.message || 'Payment did not go through'); }); return; }
     m.stage = 'busy'; modal(); setTimeout(() => { if (S.modal !== m) return; S.plan = m.plan; m.stage = 'done'; modal(); chrome(); soft(); }, 1300); },
   noop(){},
   cmpToggle(){ S.cmpOpen = !S.cmpOpen; },
@@ -2252,6 +2276,7 @@ async function openBusiness(bizId) {
   noFakeConnections();
   if (srvPlan.plan) S.plan = srvPlan.plan; S.until = srvPlan.until || 0; S.readOnly = srvPlan.readOnly; S.waiting = srvPlan.waiting;
   if (Cl.real) { S.aiOn = r.aiOn === true; if (r.aiName) S.aiName = r.aiName; }
+  if (r.rotatePending && r.owner) S.needRotate = true;   /* someone was removed and the locks were not changed yet — kept on the server, so it is never forgotten */
   if (r.ownerPub && !r.owner) { const fp = await safetyNo(r.ownerPub), was = LS.get('ownerFp.' + bizId); if (!was) LS.set('ownerFp.' + bizId, fp); S.keyWarn = !!(was && was !== fp); } else S.keyWarn = false;
   S.page = canPage(S.page) ? S.page : 'home'; S.modal = null; S.drawer = null; S.menu = null; S.ai = Object.assign(f.ai, {msgs:[]});
   LS.set('lastBiz.' + AUTH.uid, bizId);
@@ -2284,15 +2309,34 @@ async function syncNow() {
     }
     if (S.my) await Cl.putMine(AUTH.token, AUTH.bizId, await Vt.encJSON(AUTH.AK, S.my, 'mine:' + AUTH.bizId));
     const salesSaved = !AUTH.keys.sales || lastSync.sales === JSON.stringify(rmFresh(secData('sales')));
-    if (salesSaved && inboxAck.length && Cl.ackInbox) { const ids = inboxAck.splice(0); await Cl.ackInbox(AUTH.token, AUTH.bizId, ids).catch(() => { inboxAck.push(...ids); }); }
+    if (salesSaved && inboxAck.length && Cl.ackInbox) { const ids = inboxAck.splice(0); await Cl.ackInbox(AUTH.token, AUTH.bizId, ids, AUTH.versions.sales).catch(() => { inboxAck.push(...ids); }); }
     setSyncState('ok');
   } catch (e) { setSyncState(e.code === 'auth' ? 'auth' : 'err'); if (e.code === 'auth') { lockApp('You were logged out on this device. Log in again.'); } }
   syncing = false;
 }
+/* two devices saved at the same time: a 3-way merge against the last version both had.
+   Per record: changed on one side → that side; changed on both → field by field (ours where we changed it);
+   deleted on one side and untouched on the other → stays deleted; new on either side → kept. */
+const strip3 = x => { if (!x || typeof x !== 'object') return x; const { fresh, ...r } = x; return r; };
+const same3 = (x, y) => JSON.stringify(strip3(x)) === JSON.stringify(strip3(y));
+function merge3(base, mine, theirs) {
+  if (!base) { const ids = new Set(mine.map(x => x.id)); return [...mine, ...theirs.filter(x => !ids.has(x.id))]; }
+  const B = new Map(base.map(x => [x.id, x])), T = new Map(theirs.map(x => [x.id, x])), M = new Map(mine.map(x => [x.id, x])), out = [];
+  for (const x of mine) { const b = B.get(x.id), t = T.get(x.id);
+    if (!t) { if (b && same3(x, b)) continue; out.push(x); continue; }                 // deleted there: gone, unless we changed it
+    if (!b || same3(t, b)) { out.push(x); continue; } if (same3(x, b)) { out.push(t); continue; }
+    const r = Object.assign({}, t); Object.keys(x).forEach(key => { if (JSON.stringify(x[key]) !== JSON.stringify(b[key])) r[key] = x[key]; }); out.push(r); }
+  for (const t of theirs) { if (M.has(t.id)) continue; const b = B.get(t.id); if (b && same3(t, b)) continue; out.push(t); }   // deleted here and untouched there: stays deleted
+  return out;
+}
 async function mergeRemote(k) {
   const r = await Cl.openBiz(AUTH.token, AUTH.bizId), box = r.blobs[k]; if (!box) return;
   const remote = pickSec(k, await openSec(AUTH.keys[k], k, box)), local = secData(k); AUTH.versions[k] = box.v;
-  Object.keys(remote).forEach(f => { const a = local[f], b = remote[f]; if (f === 'seq' && a && b && typeof a === 'object') { S.seq = Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(x => [x, Math.max(+a[x] || 0, +b[x] || 0)])); return; } if (Array.isArray(a) && Array.isArray(b) && a.every(x => x && x.id != null)) { const ids = new Set(a.map(x => x.id)); S[f] = [...a, ...b.filter(x => !ids.has(x.id))]; } else if (a === undefined) S[f] = b; });
+  let base = {}; try { base = JSON.parse(lastSync[k] || '{}') || {}; } catch (e) { base = {}; }
+  Object.keys(remote).forEach(f => { const a = local[f], b = remote[f]; if (f === 'seq' && a && b && typeof a === 'object') { S.seq = Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(x => [x, Math.max(+a[x] || 0, +b[x] || 0)])); return; }
+    if (Array.isArray(a) && Array.isArray(b) && a.every(x => x && x.id != null) && b.every(x => x && x.id != null)) { S[f] = merge3(Array.isArray(base[f]) ? base[f] : null, a, b); return; }
+    if (a === undefined) { S[f] = b; return; }
+    if (base[f] !== undefined && same3(a, base[f])) S[f] = b;   /* changed only on the other device → take theirs; changed here → keep ours */ });
   AUTH.versions[k] = box.v; lastSync[k] = JSON.stringify(remote); scheduleSync();
 }
 function startPolling() { clearInterval(pollT); pollT = setInterval(pollRemote, 20000); }
@@ -2311,7 +2355,7 @@ async function pullInbox() {
   const L = await Cl.takeInbox(AUTH.token, AUTH.bizId); if (!L.length) return false;
   S.inSeen = S.inSeen || []; let added = 0;
   for (const sl of L) { if (sl.id && (S.inSeen.includes(sl.id) || inboxAck.includes(sl.id))) { if (!inboxAck.includes(sl.id)) inboxAck.push(sl.id); continue; }
-    try { let raw; try { raw = await Vt.open(AUTH.bizPriv, sl, 'inbox:' + AUTH.bizId); } catch (e) { if (!AUTH.bizPrivPrev) throw e; raw = await Vt.open(AUTH.bizPrivPrev, sl, 'inbox:' + AUTH.bizId); } const m = JSON.parse(Vt.td.decode(raw)); if (sl.id) { S.inSeen.push(sl.id); inboxAck.push(sl.id); } added++; if (m.ch === 'lead') { addLead(m); continue; } const id = 'w' + Date.now() + Math.random().toString(36).slice(2, 5); S.convos.unshift({id, ch:m.ch || 'wa', cust:null, name:m.from, ini:initials(m.from), handle:m.handle || '', av:D.P.teal, time:'now', unread:1, owner:'Unassigned', msgs:[{them:1, text:m.text, time:'Just now'}], fresh:1}); } catch (e) {} }
+    try { let raw; try { raw = await Vt.open(AUTH.bizPriv, sl, 'inbox:' + AUTH.bizId); } catch (e) { if (!AUTH.bizPrivPrev) throw e; raw = await Vt.open(AUTH.bizPrivPrev, sl, 'inbox:' + AUTH.bizId); } const m = JSON.parse(Vt.td.decode(raw)); if (sl.id) { S.inSeen.push(sl.id); inboxAck.push(sl.id); } added++; if (m.ch === 'lead') { addLead(m, sl.id); continue; } const id = sl.id ? 'w' + String(sl.id).slice(0, 40) : 'w' + Date.now() + Math.random().toString(36).slice(2, 5); if (sl.id && (S.convos || []).some(x => x.id === id || (x.seen || []).includes(id))) continue; { const same = (S.convos || []).find(x => x.ch === (m.ch || 'wa') && ((m.handle && x.handle === m.handle) || (!m.handle && x.name === m.from))); if (same) { same.msgs = [...(same.msgs || []), {them:1, text:m.text, time:'Just now'}]; same.unread = (same.unread || 0) + 1; same.time = 'now'; same.fresh = 1; same.seen = [...(same.seen || []), id].slice(-50); S.convos = [same, ...S.convos.filter(x => x !== same)]; continue; } } S.convos.unshift({id, ch:m.ch || 'wa', cust:null, name:m.from, ini:initials(m.from), handle:m.handle || '', av:D.P.teal, time:'now', unread:1, owner:'Unassigned', msgs:[{them:1, text:m.text, time:'Just now'}], fresh:1}); } catch (e) {} }
   S.inSeen = S.inSeen.slice(-500);
   if (!added) { scheduleSync(); return false; }
   scheduleSync(); return true;
@@ -2319,17 +2363,29 @@ async function pullInbox() {
 let syncState = 'ok';
 function setSyncState(s) { syncState = s; const el = $('syncDot'); if (el) { el.className = 'syncdot ' + s; el.title = s === 'ok' ? 'All changes locked and saved' : 'Not saved yet — will retry'; } }
 async function makeAccount(kind) {
-  const salt = Vt.b64(Vt.rnd(16)), {kek, auth} = await Vt.fromSecret(G.pw, salt), AKraw = Vt.newKey(), AK = await Vt.aes(AKraw);
+  const pw = await Vt.pwRegister(G.pw, req => Cl.regStart(null, 'pw', req, G.phone, G.ticket)), kek = pw.kek, AKraw = Vt.newKey(), AK = await Vt.aes(AKraw);
   const id = await Vt.genPair(), idPub = await Vt.pubJwk(id), idPrivBox = await Vt.enc(AK, await Vt.exportPriv(id), 'idpriv');
-  const a = {kind, salt, auth, wrapPw:await Vt.enc(kek, AKraw, 'ak'), idPub, idPrivBox, nameBox:await Vt.encJSON(AK, {name:G.name}, 'name'), dev:devId(), devName:devName()};
-  if (kind === 'owner') { const recSalt = Vt.b64(Vt.rnd(16)), rk = await Vt.fromSecret(Vt.normCode(G.rec), recSalt); Object.assign(a, {recSalt, recAuth:rk.auth, wrapRec:await Vt.enc(rk.kek, AKraw, 'ak')}); }
+  const a = {kind, pw:pw.op, wrapPw:await Vt.enc(kek, AKraw, 'ak'), idPub, idPrivBox, nameBox:await Vt.encJSON(AK, {name:G.name}, 'name'), dev:devId(), devName:devName()};
+  if (kind === 'owner') { const rk = await Vt.pwRegister(Vt.normCode(G.rec), req => Cl.regStart(null, 'rec', req, G.phone, G.ticket)); Object.assign(a, {recOp:rk.op, wrapRec:await Vt.enc(rk.kek, AKraw, 'ak')}); }
   a.consent = CONSENT_V;   /* which Terms / Privacy version they agreed to — the server stamps the time */
   const r = await Cl.signup(G.phone, G.ticket, a);
-  AUTH = {token:r.token, uid:r.user.uid, phone:G.phone, name:G.name, salt, AK, idPriv:await Vt.importPriv(await Vt.exportPriv(id)), idPub, memberships:[], labels:{}};
+  LS.set('pwAt.' + r.user.uid, Date.now());
+  AUTH = {token:r.token, uid:r.user.uid, phone:G.phone, name:G.name, kind, AK, idPriv:await Vt.importPriv(await Vt.exportPriv(id)), idPub, memberships:[], labels:{}};
   LS.set('session', {token:r.token, phone:G.phone, uid:r.user.uid});
 }
-async function afterLogin(r, pw) {
-  const {kek} = await Vt.fromSecret(pw, r.user.salt);
+async function pwLogin(pw, ticket) {
+  const p = await Vt.pwProve(pw, req => Cl.loginStart(G.phone, devId(), devName(), req, ticket), (lid, fin) => Cl.loginFinish(G.phone, devId(), lid, fin));
+  if (!p) throw Object.assign(new Error('Phone number or password is wrong'), {code:'pw'});
+  return p;
+}
+async function reauth(pw, wrongMsg) {
+  const bad = () => Object.assign(new Error(wrongMsg || 'Password is wrong'), {code:'pw'});
+  const p = await Vt.pwProve(pw, req => Cl.reauthStart(AUTH.token, req), (lid, fin) => Cl.reauthFinish(AUTH.token, lid, fin)).catch(e => { throw e.code === 'pw' ? bad() : e; });
+  if (!p) throw bad();
+  const me = await Cl.me(AUTH.token); let AKraw; try { AKraw = await Vt.dec(p.kek, me.wrapPw, 'ak'); } catch (e) { throw bad(); }
+  return {tok:p.res.tok, AKraw};
+}
+async function afterLogin(r, kek) {
   let AKraw; try { AKraw = await Vt.dec(kek, r.user.wrapPw, 'ak'); } catch (e) { throw Object.assign(new Error('Could not unlock your data. Check your password.'), {code:'pw'}); }
   LS.set('pwAt.' + r.user.uid, Date.now());   /* the quick-unlock PIN works for 7 days after a password */
   await afterLoginKey(r, AKraw);
@@ -2337,7 +2393,7 @@ async function afterLogin(r, pw) {
 async function afterLoginKey(r, AKraw) {
   const AK = await Vt.aes(AKraw), idPriv = await Vt.importPriv(await Vt.dec(AK, r.user.idPrivBox, 'idpriv'));
   const nm = await Vt.decJSON(AK, r.user.name, 'name');
-  AUTH = {token:r.token, uid:r.user.uid, phone:r.user.phone, name:nm.name, kind:r.user.kind, AK, idPriv, idPub:r.user.idPub, memberships:r.user.memberships, labels:{}, salt:r.user.salt};
+  AUTH = {token:r.token, uid:r.user.uid, phone:r.user.phone, name:nm.name, kind:r.user.kind, AK, idPriv, idPub:r.user.idPub, memberships:r.user.memberships, labels:{}};
   for (const [b, box] of Object.entries(r.user.labels || {})) { try { AUTH.labels[b] = (await Vt.decJSON(AK, box, 'label')).name; } catch (e) {} }
   LS.set('session', {token:r.token, phone:r.user.phone, uid:r.user.uid});
   await enterBusiness();
@@ -2377,7 +2433,7 @@ const PIN = {
   },
   rec: uid => uid ? LS.get('pin.' + uid) : null,
   fresh: uid => Date.now() - (LS.get('pwAt.' + uid) || 0) < 7 * 864e5,
-  ok(uid) { const r = this.rec(uid); return !!(r && r.tries < 5 && this.fresh(uid)); },
+  ok(uid) { const r = this.rec(uid); if (r && !this.fresh(uid)) { this.clear(uid); return false; } return !!(r && r.tries < 5 && this.fresh(uid)); },   /* after 7 days the PIN's locked copy of the key is wiped, not just ignored */
   weak: p => /^(\d)\1{3}$/.test(p) || ['1234', '2345', '3456', '4567', '5678', '6789', '4321', '9876', '1212', '2580', '0852'].includes(p),
   async set(uid, pin, AKraw) {
     const salt = Vt.b64(Vt.rnd(16)), k1 = (await Vt.fromSecret(pin + ':' + uid, salt, 310000)).kek;
@@ -2474,7 +2530,7 @@ Object.assign(ACT, {
   async gVerify(){ if (G.busy) return; const code = [...document.querySelectorAll('[data-otp]')].map(b => b.value).join(''); if (code.length < 6) return gFail({message:'Enter all 6 digits'}); G.busy = true; G.busyText = 'Checking…'; gate();
     try { const r = await Cl.verifyOtp(G.phone, code); G.ticket = r.ticket; G.sms = null;
       if (G.mode === 'login') return ACT.gLogin(true);
-      if (G.mode === 'recover') { const x = await Cl.recoverStart(G.phone, G.ticket); G.recTicket = x.ticket; G.recSalt = x.recSalt; return gGo('reccode'); }
+      if (G.mode === 'recover') { const x = await Cl.recoverStart(G.phone, G.ticket); G.recTicket = x.ticket; return gGo('reccode'); }
       if (G.mode === 'owner' && r.exists) { G.mode = 'login'; return gGo('phone', {err:'This number already has a Cliently account. Log in instead.'}); }
       if (G.mode === 'team' && r.exists) { G.mode = 'login'; G.after = 'join'; return gGo('phone', {err:'You already have a Cliently account. Log in, then enter your team key.'}); }
       gGo('password'); } catch (e) { gFail(e); document.querySelectorAll('[data-otp]').forEach(b => b.value = ''); } },
@@ -2507,9 +2563,9 @@ Object.assign(ACT, {
     } catch (e) { G.step = 'type'; gFail(e); } },
   async gLogin(fromOtp){ if (!fromOtp) { const p = gPhone(); if (!p) return gFail({message:'Enter your 10-digit mobile number'}); G.phone = p; G.pw = ($('gPw') || {}).value || ''; if (!G.pw) return gFail({message:'Enter your password'}); }
     G.busy = true; G.busyText = 'Unlocking…'; G.err = null; gate();
-    try { const st = await Cl.loginStart(G.phone, devId()); const {auth} = await Vt.fromSecret(G.pw, st.salt);
+    try { const st = await Cl.loginCheck(G.phone, devId());
       if (st.newDevice && !G.ticket) { await sendCode(); return gGo('otp'); }
-      const r = await Cl.login(G.phone, auth, devId(), devName(), G.ticket); G.ticket = null; const pw = G.pw, after = G.after; G.pw = null; await afterLogin(r, pw); if (after === 'join' && G) gGo('joinkey'); }
+      const p = await pwLogin(G.pw, G.ticket); G.ticket = null; const after = G.after; G.pw = null; await afterLogin(p.res, p.kek); if (after === 'join' && G) gGo('joinkey'); }
     catch (e) { G.ticket = null; if (e.code === 'otp-needed') { try { await sendCode(); return gGo('otp'); } catch (x) { return gFail(x); } } G.step = 'phone'; gFail(e); } },
   gUsePw(){ G.usePw = true; G.err = ''; gate(); },
   async gPin(){ if (G.busy) return; const pin = [...document.querySelectorAll('[data-pin]')].map(b => b.value).join(''); if (pin.length < 4) return gFail({message:'Enter all 4 digits'});
@@ -2518,10 +2574,12 @@ Object.assign(ACT, {
       await afterLoginKey({token:s0.token, user}, AKraw); }
     catch (e) { if (e.code === 'nopin') G.usePw = true; gFail(e); document.querySelectorAll('[data-pin]').forEach(b => b.value = ''); } },
   async gUnlock(){ const pw = ($('gPw') || {}).value || ''; if (!pw) return gFail({message:'Enter your password'}); G.pw = pw; G.busy = true; G.busyText = 'Unlocking…'; gate();
-    try { const st = await Cl.loginStart(G.phone, devId()); const {auth} = await Vt.fromSecret(pw, st.salt); const r = await Cl.login(G.phone, auth, devId(), devName(), null); G.pw = null; await afterLogin(r, pw); }
+    try { const p = await pwLogin(pw, null); G.pw = null; await afterLogin(p.res, p.kek); }
     catch (e) { G.pw = null; if (e.code === 'otp-needed') { G.mode = 'login'; G.pw = pw; try { await sendCode(); return gGo('otp'); } catch (x) { return gFail(x); } } gFail(e); } },
   async gRecUse(){ const code = Vt.normCode(($('gRec') || {}).value); if (code.length !== 24) return gFail({message:'The recovery code has 24 letters and numbers'}); G.busy = true; G.busyText = 'Checking…'; gate();
-    try { const rk = await Vt.fromSecret(code, G.recSalt); const r = await Cl.recoverFinish(G.phone, G.recTicket, rk.auth); G.AKraw = await Vt.dec(rk.kek, r.wrapRec, 'ak'); G.oldRecAuth = rk.auth; gGo('password'); } catch (e) { gFail(e.name === 'OperationError' ? {message:'That recovery code doesn’t match'} : e); } },
+    try { const p = await Vt.pwProve(code, req => Cl.recLoginStart(G.phone, G.recTicket, req), (lid, fin) => Cl.recLoginFinish(G.phone, G.recTicket, lid, fin));
+      if (!p) throw {message:'That recovery code doesn’t match'};
+      G.AKraw = await Vt.dec(p.kek, p.res.wrapRec, 'ak'); G.recTok = p.res.tok; gGo('password'); } catch (e) { gFail(e.name === 'OperationError' ? {message:'That recovery code doesn’t match'} : e); } },
   async gJoin(){ const k = Vt.normCode(($('gKey') || {}).value).replace(/^CL/, ''); if (k.length !== 8) return gFail({message:'The key has 8 letters and numbers after CL-'}); G.busy = true; G.busyText = 'Joining…'; gate();
     try { const r = await Cl.join(AUTH.token, await Vt.sha256('CL' + k)); AUTH.memberships.push(r.bizId); gGo('waiting'); } catch (e) { gFail(e); } },
   async gCheck(){ G.busy = true; G.busyText = 'Checking…'; gate(); try { await enterBusiness(); if (G && G.step === 'waiting') { G.busy = false; G.err = 'Not approved yet. Ask your owner to open Team and tap Approve.'; gate(); } } catch (e) { gFail(e); } },
@@ -2529,10 +2587,10 @@ Object.assign(ACT, {
   async gLogout(){ const s = LS.get('session'); if (s) await Cl.logout(s.token).catch(() => {}); LS.del('session'); AUTH = null; G = {step:'welcome'}; gate(); }
 });
 async function finishRecover() {
-  const salt = Vt.b64(Vt.rnd(16)), {kek, auth} = await Vt.fromSecret(G.pw, salt), recSalt = Vt.b64(Vt.rnd(16)), rk = await Vt.fromSecret(Vt.normCode(G.rec), recSalt);
-  const a = {salt, auth, wrapPw:await Vt.enc(kek, G.AKraw, 'ak'), recSalt, recAuth:rk.auth, wrapRec:await Vt.enc(rk.kek, G.AKraw, 'ak'), dev:devId(), devName:devName()};
-  const r = await Cl.recoverFinish(G.phone, G.recTicket, G.oldRecAuth, a); const pw = G.pw; G.pw = null; G.AKraw = null; G.rec = null;
-  await afterLogin(r, pw); if (AUTH) toast('New password saved. Your new recovery code is the only one that works now.');
+  const pw = await Vt.pwRegister(G.pw, req => Cl.regStart(null, 'pw', req, G.phone, G.recTicket)), rk = await Vt.pwRegister(Vt.normCode(G.rec), req => Cl.regStart(null, 'rec', req, G.phone, G.recTicket));
+  const a = {pw:pw.op, wrapPw:await Vt.enc(pw.kek, G.AKraw, 'ak'), recOp:rk.op, wrapRec:await Vt.enc(rk.kek, G.AKraw, 'ak'), dev:devId(), devName:devName()};
+  const r = await Cl.recoverFinish(G.phone, G.recTicket, G.recTok, a); const AKraw = G.AKraw; G.pw = null; G.AKraw = null; G.rec = null; G.recTok = null;
+  LS.set('pwAt.' + r.user.uid, Date.now()); await afterLoginKey(r, AKraw); if (AUTH) toast('New password saved. Your new recovery code is the only one that works now.');
 }
 function bizSwitchHTML() {
   if (!AUTH) return '';
@@ -2679,7 +2737,7 @@ V.security = () => {
   <div class="row2" style="align-items:flex-start">
   <section class="card pad${R(60)}" style="flex:1 1 360px;display:flex;flex-direction:column;gap:12px"><h2>Login</h2>
     <div class="srow"><div><b>Login ID</b><span>${esc(mask(AUTH.phone))}</span></div></div>
-    <div class="srow"><div><b>Password</b><span>Only you know it. We can’t see or reset it.</span></div><button class="ghost sm" data-act="pwChange">Change</button></div>
+    <div class="srow"><div><b>Password</b><span>Only you know it. It never reaches our server, not even when you log in — so we can’t see or reset it.</span></div><button class="ghost sm" data-act="pwChange">Change</button></div>
     ${own ? `<div class="srow"><div><b>Recovery code</b><span>Your way back in if you forget the password.</span></div><button class="ghost sm" data-act="recNew">Make a new one</button></div>` : `<div class="srow"><div><b>Forgot your password?</b><span>Ask your owner for a new team key.</span></div></div>`}
     <div class="srow"><div><b>Quick unlock with a PIN</b><span>${PIN.rec(AUTH.uid) ? 'On for this device · your password is needed again every 7 days' : 'A 4-digit PIN for this device — the server never sees it'}</span></div><div style="display:flex;gap:8px">${PIN.rec(AUTH.uid) ? `<button class="ghost sm" data-act="pinSet">Change PIN</button><button class="ghost sm" data-act="pinOff">Turn off</button>` : `<button class="ghost sm" data-act="pinSet">${I('lock', 14)} Set a PIN</button>`}</div></div>
     <div class="srow"><div><b>Lock automatically</b><span>After this long with no use</span></div><select class="inp" style="width:auto" data-act="autolock" aria-label="Auto-lock time">${opt([[5, '5 min'], [10, '10 min'], [20, '20 min'], [30, '30 min'], [60, '1 hour']], al)}</select></div>
@@ -2689,7 +2747,7 @@ V.security = () => {
     <p class="note" style="margin:0">A new phone or laptop always needs an SMS code too.</p></section></div>
   <section class="card pad${R(180)}" style="display:flex;flex-direction:column;gap:12px;margin-top:14px"><h2>Your data is always yours</h2><p class="sub" style="margin:0">Download everything any time — even years later, even if you stop paying.</p>
     <div class="srow"><div><b>Export to Excel</b><span>Customers, orders, invoices, enquiries and follow-ups in one file</span></div><button class="ghost sm" data-act="exportXls">${I('download', 14)} Excel</button></div>
-    ${own ? `<div class="srow"><div><b>Locked backup file</b><span>Opens only with your password. Keep it on your computer or Google Drive.</span></div><button class="ghost sm" data-act="backupMake">${I('download', 14)} Backup</button></div><div class="srow"><div><b>Restore from a backup</b><span>Brings back a backup file you made</span></div><label class="ghost sm" style="cursor:pointer">${I('upload', 14)} Restore<input type="file" accept=".cliently,application/json" data-act="backupRestore" hidden></label></div>` : ''}</section>
+    ${own ? `<div class="srow"><div><b>Locked backup file</b><span>Opens only with the backup code shown when you make it (not your password). Keep the file on your computer or Google Drive, and the code somewhere else.</span></div><button class="ghost sm" data-act="backupMake">${I('download', 14)} Backup</button></div><div class="srow"><div><b>Restore from a backup</b><span>Brings back a backup file you made</span></div><label class="ghost sm" style="cursor:pointer">${I('upload', 14)} Restore<input type="file" accept=".cliently,application/json" data-act="backupRestore" hidden></label></div>` : ''}</section>
   <section class="card pad${R(220)}" style="display:flex;flex-direction:column;gap:12px;margin-top:14px"><h2>Your safety number</h2><p class="sub" style="margin:0">When your owner approves you (or you approve someone), compare this number in person. Same number = the right person.</p><b style="font-size:18px;letter-spacing:.06em" id="myFp">${esc(S.myFp || '…')}</b></section>
   <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="ghost" data-act="logoutHere">Log out of this device</button><button class="ghost" style="color:var(--bad)" data-act="delAcct">Delete my account</button></div>`;
 };
@@ -2724,19 +2782,20 @@ Object.assign(ACT, {
   async pinSave(){ const p = ($('pnPw') || {}).value || '', a = (($('pnA') || {}).value || '').trim(), b = (($('pnB') || {}).value || '').trim();
     if (!p) return toast('Enter your password'); if (!/^\d{4}$/.test(a)) return toast('The PIN must be 4 digits'); if (a !== b) return toast('The two PINs don’t match'); if (PIN.weak(a)) return toast('That PIN is too easy to guess — pick another');
     S.modal.busy = true; modal();
-    try { const me = await Cl.me(AUTH.token), k = await Vt.fromSecret(p, me.salt); let AKraw; try { AKraw = await Vt.dec(k.kek, me.wrapPw, 'ak'); } catch (e) { throw new Error('Password is wrong'); }
+    try { const {AKraw} = await reauth(p);
       await PIN.set(AUTH.uid, a, AKraw); LS.set('pwAt.' + AUTH.uid, Date.now()); S.modal = null; modal(); soft(); toast('PIN saved · use it after the app locks'); }
-    catch (e) { S.modal.busy = false; modal(); toast(e.message === 'Password is wrong' ? e.message : 'This device can’t keep a PIN — keep using your password'); } },
+    catch (e) { S.modal.busy = false; modal(); toast(e.code === 'pw' || e.code === 'rate' ? e.message : 'This device can’t keep a PIN — keep using your password'); } },
   async pwSave(){ const o = ($('pwOld') || {}).value || '', n = ($('pwNew') || {}).value || '', n2 = ($('pwNew2') || {}).value || ''; if (!o) return toast('Enter your current password'); if (n.length < 8 || pwScore(n) < 2) return toast('Make the new password stronger — 8+ characters'); if (n !== n2) return toast('New passwords don’t match');
     S.modal.busy = true; modal();
-    try { const me = await Cl.me(AUTH.token), old = await Vt.fromSecret(o, me.salt); let AKraw; try { AKraw = await Vt.dec(old.kek, me.wrapPw, 'ak'); } catch (e) { throw new Error('Current password is wrong'); }
-      const salt = Vt.b64(Vt.rnd(16)), nw = await Vt.fromSecret(n, salt); await Cl.changePassword(AUTH.token, old.auth, {salt, auth:nw.auth, wrapPw:await Vt.enc(nw.kek, AKraw, 'ak')}); S.modal = null; modal(); S.devs = null; soft(); toast('Password changed · other devices logged out'); }
+    try { const {tok, AKraw} = await reauth(o, 'Current password is wrong');
+      const nw = await Vt.pwRegister(n, req => Cl.regStart(AUTH.token, 'pw', req)); await Cl.changePassword(AUTH.token, tok, {pw:nw.op, wrapPw:await Vt.enc(nw.kek, AKraw, 'ak')}); LS.set('pwAt.' + AUTH.uid, Date.now()); S.modal = null; modal(); S.devs = null; soft(); toast('Password changed · other devices logged out'); }
     catch (e) { S.modal.busy = false; modal(); toast(e.message); } },
   recNew(){ S.modal = {type:'recNew'}; modal(); },
   async recMake(){ const p = ($('rnPw') || {}).value || ''; if (!p) return toast('Enter your password'); S.modal.busy = true; modal();
-    try { const me = await Cl.me(AUTH.token), k = await Vt.fromSecret(p, me.salt); let AKraw; try { AKraw = await Vt.dec(k.kek, me.wrapPw, 'ak'); } catch (e) { throw new Error('Password is wrong'); }
-      const rec = Vt.code(24, 4), recSalt = Vt.b64(Vt.rnd(16)), rk = await Vt.fromSecret(Vt.normCode(rec), recSalt); await Cl.newRecovery(AUTH.token, k.auth, {recSalt, recAuth:rk.auth, wrapRec:await Vt.enc(rk.kek, AKraw, 'ak')}); S.modal = {type:'recShow', rec}; modal(); }
+    try { const {tok, AKraw} = await reauth(p);
+      const rec = Vt.code(24, 4), rk = await Vt.pwRegister(Vt.normCode(rec), req => Cl.regStart(AUTH.token, 'rec', req)); await Cl.newRecovery(AUTH.token, tok, {recOp:rk.op, wrapRec:await Vt.enc(rk.kek, AKraw, 'ak')}); S.modal = {type:'recShow', rec}; modal(); }
     catch (e) { S.modal.busy = false; modal(); toast(e.message); } },
+  bkCopy(){ try { navigator.clipboard.writeText(S.modal.code).then(() => toast('Copied'), () => toast('Copy isn’t allowed here — write it down')); } catch (e) { toast('Copy isn’t allowed here — write it down'); } },
   recCopy(){ try { navigator.clipboard.writeText(S.modal.rec).then(() => toast('Copied'), () => toast('Copy isn’t allowed here')); } catch (e) { toast('Copy isn’t allowed here'); } },
   recDl(){ G = {phone:AUTH.phone, rec:S.modal.rec}; ACT.gRecSave(); G = null; },
   autolock(){ const v = +(document.querySelector('[data-act=autolock]') || {}).value || 20; LS.set('autolock', v); resetIdle(); toast('Locks after ' + v + ' min of no use'); },
@@ -2749,15 +2808,15 @@ Object.assign(ACT, {
   aiReport(){ const h = helpS(); h.topic = 'other'; h.text = 'The assistant gave a wrong or bad answer. (What it said and what I asked: …)'; S.ai.open = false; renderAI(); go('help'); toast('Tell us what was wrong — your chat itself is not sent'); },
   async keyWarnOk(){ const r = await Cl.openBiz(AUTH.token, AUTH.bizId).catch(() => null); if (r && r.ownerPub) LS.set('ownerFp.' + AUTH.bizId, await safetyNo(r.ownerPub)); S.keyWarn = false; soft(); },
   async delAcctGo(){ const m = S.modal, pw = ($('daPw') || {}).value || ''; if (!pw) return toast('Type your password'); m.busy = true; modal();
-    try { const {auth} = await Vt.fromSecret(pw, AUTH.salt); await Cl.deleteAccount(AUTH.token, auth); PIN.clear(AUTH.uid); ['session', 'lastBiz.' + AUTH.uid, 'pwAt.' + AUTH.uid].forEach(k => LS.del(k)); clearInterval(pollT); toast('Your account is deleted'); setTimeout(() => location.reload(), 900); }
+    try { const {tok} = await reauth(pw); await Cl.deleteAccount(AUTH.token, tok); PIN.clear(AUTH.uid); ['session', 'lastBiz.' + AUTH.uid, 'pwAt.' + AUTH.uid].forEach(k => LS.del(k)); clearInterval(pollT); toast('Your account is deleted'); setTimeout(() => location.reload(), 900); }
     catch (e) { m.busy = false; modal(); toast(e.code === 'pw' ? 'That password is wrong' : (e.message || 'Could not delete — try again')); } },
   logoutHere(){ ask('Log out of this device?', 'Your data stays safe and locked. Log in again with your number and password.', 'Log out', async () => { await syncNow(); await Cl.logout(AUTH.token).catch(() => {}); PIN.clear(AUTH.uid); LS.del('session'); clearInterval(pollT); clearTimeout(idleT); AUTH = null; S = fresh(); G = {step:'welcome'}; gate(); render(); }); },
   exportXls(){ xlsExport(); toast('Excel file downloaded'); },
   backupMake(){ S.modal = {type:'backup'}; modal(); },
   async backupDo(){ const p = ($('bkPw') || {}).value || ''; if (!p) return toast('Enter your password'); S.modal.busy = true; modal();
-    try { const me = await Cl.me(AUTH.token), k = await Vt.fromSecret(p, me.salt); try { await Vt.dec(k.kek, me.wrapPw, 'ak'); } catch (e) { throw new Error('Password is wrong'); }
-      const data = {}; Object.keys(SECTIONS).forEach(s => Object.assign(data, rmFresh(secData(s)))); const file = await Vt.backupLock(p, {business:AUTH.labels[AUTH.bizId], data});
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(file)], {type:'application/json'})); a.download = 'Cliently backup ' + today() + '.cliently'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); S.modal = null; modal(); toast('Locked backup downloaded'); }
+    try { await reauth(p);
+      const code = Vt.code(24, 4), data = {}; Object.keys(SECTIONS).forEach(s => Object.assign(data, rmFresh(secData(s)))); const file = Object.assign(await Vt.backupLock(Vt.normCode(code), {business:AUTH.labels[AUTH.bizId], data}), {v:2, lock:'backup-code'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(file)], {type:'application/json'})); a.download = 'Cliently backup ' + today() + '.cliently'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); S.modal = {type:'bkCode', code}; modal(); toast('Locked backup downloaded'); }
     catch (e) { S.modal.busy = false; modal(); toast(e.message); } }
 });
 document.addEventListener('change', async e => {
@@ -2765,9 +2824,9 @@ document.addEventListener('change', async e => {
   let file; try { file = JSON.parse(await f.text()); if (file.kind !== 'locked-backup') throw 0; } catch (x) { return toast('That isn’t a Cliently backup file'); }
   S.modal = {type:'restore', file, name:f.name}; modal();
 });
-ACT.restoreDo = async () => { const p = ($('rsPw') || {}).value || ''; if (!p) return toast('Enter the password the backup was made with'); S.modal.busy = true; modal();
+ACT.restoreDo = async () => { const byCode = S.modal.file.lock === 'backup-code', raw = ($('rsPw') || {}).value || '', p = byCode ? Vt.normCode(raw) : raw; if (!p) return toast(byCode ? 'Enter the backup code' : 'Enter the password the backup was made with'); if (byCode && p.length !== 24) return toast('The backup code has 24 letters and numbers'); S.modal.busy = true; modal();
   try { const o = await Vt.backupOpen(p, S.modal.file); ask('Replace your data with this backup?', `Backup of “${o.business || 'your business'}”. Everything you have now in this business is replaced. Make a fresh backup first if unsure.`, 'Restore', () => { Object.assign(S, o.data); lastPage = null; render(); scheduleSync(); toast('Backup restored'); }, true); }
-  catch (e) { S.modal.busy = false; modal(); toast(e.name === 'OperationError' ? 'Wrong password for this backup' : 'Couldn’t open the backup'); } };
+  catch (e) { S.modal.busy = false; modal(); toast(e.name === 'OperationError' ? (S.modal && S.modal.file && S.modal.file.lock === 'backup-code' ? 'Wrong backup code for this file' : 'Wrong password for this backup') : 'Couldn’t open the backup'); } };
 
 function acctModalHTML(m) {
   const box = (title, body, foot, w) => `<div class="modal-bg" data-act="closeModal"><div class="modal" role="dialog" aria-label="${esc(title)}" style="width:min(${w || 460}px,100%)"><div style="padding:22px 22px 8px;display:flex;flex-direction:column;gap:12px"><h2 style="font-size:19px">${esc(title)}</h2>${body}</div><div class="df">${foot}</div></div></div>`;
@@ -2778,12 +2837,13 @@ function acctModalHTML(m) {
   if (m.type === 'dayReport') { const sm = daySummary(myLog()); return box('Send today’s report', `<div style="display:flex;gap:6px;flex-wrap:wrap">${sumChips(sm)}</div><label class="fld">What else did you do today?<textarea class="inp" id="rpNote" rows="3" placeholder="Short and simple is fine">${esc((S.my || {}).note || '')}</textarea></label><label class="fld">Any problem or anything you need? (optional)<input class="inp" id="rpIssue" placeholder="e.g. Packing tape is finished" value="${esc((S.my || {}).issue || '')}"></label><p class="note" style="margin:0">Only your owner can read this. You can send an update later.</p>`, cancel + `<button class="btn" style="flex:2" data-act="daySend">${I('send', 15)} Send to owner</button>`); }
   if (m.type === 'homeCust') { const lay = LS.get('homeLayout') || {}, hide = lay.hide || [], names = Object.fromEntries(HOMEB());
     return box('Arrange your Home', `<p class="note" style="margin:0">Drag to change the order, or use the arrows. Switch off what you don’t need.</p><ol class="hlist" id="hlist">${homeOrder().map((k, i, a) => `<li draggable="true" data-k="${k}"><span class="hgrip" aria-hidden="true">${I('menu', 14)}</span><span class="hn">${esc(names[k])}</span><button class="ib sm" data-act="homeMv" data-arg="${k}:-1" aria-label="Move ${esc(names[k])} up" ${i ? '' : 'disabled'}>↑</button><button class="ib sm" data-act="homeMv" data-arg="${k}:1" aria-label="Move ${esc(names[k])} down" ${i < a.length - 1 ? '' : 'disabled'}>↓</button><label class="sw"><input type="checkbox" data-act="homeTg" data-arg="${k}" ${hide.includes(k) ? '' : 'checked'} aria-label="Show ${esc(names[k])}"><i></i></label></li>`).join('')}</ol>`, `<button class="ghost" style="flex:1" data-act="homeReset">Reset</button><button class="btn" style="flex:2" data-act="closeModal">Done</button>`); }
-  if (m.type === 'pinSet') return box('Quick unlock PIN', `<p class="note" style="margin:0">After the app locks, open it with this PIN instead of your password. It works only on this device and is never sent to our server.</p>${pwField('pnPw', 'Your password (once)', 'current-password')}<div class="g-row2"><label class="g-fld">New 4-digit PIN<input id="pnA" type="password" inputmode="numeric" maxlength="4" autocomplete="off" class="mono"></label><label class="g-fld">Type it again<input id="pnB" type="password" inputmode="numeric" maxlength="4" autocomplete="off" class="mono"></label></div><p class="note" style="margin:0">5 wrong tries turn the PIN off. Avoid easy ones like 1234 or 0000.</p>`, cancel + `<button class="btn" style="flex:2" data-act="pinSave" ${m.busy ? 'disabled' : ''}>${spin('Save PIN')}</button>`);
+  if (m.type === 'pinSet') return box('Quick unlock PIN', `<p class="note" style="margin:0">After the app locks, open it with this PIN instead of your password. It works only on this device and is never sent to our server. It is a quick lock for when you step away — someone who keeps your unlocked laptop or phone for hours could get past it, so also use the device’s own screen lock. After 7 days the password is asked again.</p>${pwField('pnPw', 'Your password (once)', 'current-password')}<div class="g-row2"><label class="g-fld">New 4-digit PIN<input id="pnA" type="password" inputmode="numeric" maxlength="4" autocomplete="off" class="mono"></label><label class="g-fld">Type it again<input id="pnB" type="password" inputmode="numeric" maxlength="4" autocomplete="off" class="mono"></label></div><p class="note" style="margin:0">5 wrong tries turn the PIN off. Avoid easy ones like 1234 or 0000.</p>`, cancel + `<button class="btn" style="flex:2" data-act="pinSave" ${m.busy ? 'disabled' : ''}>${spin('Save PIN')}</button>`);
   if (m.type === 'pwChange') return box('Change password', `${pwField('pwOld', 'Current password', 'current-password')}${pwField('pwNew', 'New password', 'new-password')}${pwField('pwNew2', 'Type the new one again', 'new-password')}<p class="note" style="margin:0">Your data key is re-locked with the new password on this device. Other devices are logged out.</p>`, cancel + `<button class="btn" style="flex:2" data-act="pwSave" ${m.busy ? 'disabled' : ''}>${spin('Change password')}</button>`);
   if (m.type === 'recNew') return box('Make a new recovery code', `<p class="sub" style="margin:0">Your old code stops working. Enter your password to continue.</p>${pwField('rnPw', 'Password', 'current-password')}`, cancel + `<button class="btn" style="flex:2" data-act="recMake" ${m.busy ? 'disabled' : ''}>${spin('Make new code')}</button>`);
   if (m.type === 'recShow') return box('Your new recovery code', `<div class="g-code">${m.rec.split('-').map((x, i) => `<span><small>${i + 1}</small>${x}</span>`).join('')}</div><p class="sub" style="margin:0">Save it now — on paper or in a password app. We don’t keep a copy.</p><div style="display:flex;gap:8px"><button class="ghost sm" data-act="recCopy">${I('copy', 14)} Copy</button><button class="ghost sm" data-act="recDl">${I('download', 14)} Download</button></div>`, `<button class="btn" style="flex:1" data-act="closeModal" data-x="1">I saved it</button>`);
-  if (m.type === 'backup') return box('Download a locked backup', `<p class="sub" style="margin:0">The file is locked with your password. Anyone who finds it sees only scrambled data.</p>${pwField('bkPw', 'Password', 'current-password')}`, cancel + `<button class="btn" style="flex:2" data-act="backupDo" ${m.busy ? 'disabled' : ''}>${spin('Download backup')}</button>`);
-  if (m.type === 'restore') return box('Restore from backup', `<p class="sub" style="margin:0">${esc(m.name)}</p>${pwField('rsPw', 'Password the backup was made with', 'current-password')}`, cancel + `<button class="btn" style="flex:2" data-act="restoreDo" ${m.busy ? 'disabled' : ''}>${spin('Open backup')}</button>`);
+  if (m.type === 'backup') return box('Download a locked backup', `<p class="sub" style="margin:0">Type your password to confirm it’s you. The file is then locked with a new <b>backup code</b> made just for it (shown next) — not with your password. Anyone who finds the file without the code sees only scrambled data.</p>${pwField('bkPw', 'Password', 'current-password')}`, cancel + `<button class="btn" style="flex:2" data-act="backupDo" ${m.busy ? 'disabled' : ''}>${spin('Download backup')}</button>`);
+  if (m.type === 'bkCode') return box('Your backup code', `<div class="g-code">${m.code.split('-').map((x, i) => `<span><small>${i + 1}</small>${x}</span>`).join('')}</div><p class="sub" style="margin:0">You need this code to open the backup file. Write it down or keep it in a password app — <b>not next to the file</b>. We don’t keep a copy and can’t open the file without it.</p><div style="display:flex;gap:8px"><button class="ghost sm" data-act="bkCopy">${I('copy', 14)} Copy</button></div>`, `<button class="btn" style="flex:1" data-act="closeModal">I’ve saved it</button>`);
+  if (m.type === 'restore') return box('Restore from backup', `<p class="sub" style="margin:0">${esc(m.name)}</p>${m.file && m.file.lock === 'backup-code' ? `<label class="g-fld">Backup code (24 letters and numbers)<input id="rsPw" class="inp mono" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"></label>` : pwField('rsPw', 'Password the backup was made with', 'current-password')}`, cancel + `<button class="btn" style="flex:2" data-act="restoreDo" ${m.busy ? 'disabled' : ''}>${spin('Open backup')}</button>`);
   if (m.type === 'server') { const d = m.data; return box('What Cliently’s server sees', d ? `<p class="sub" style="margin:0">This is everything stored about you and this business. Your customers, chats, orders and amounts are only in the scrambled <b>ciphertext</b> — the server has no key to open them.</p><pre class="srv">${esc(JSON.stringify(d, null, 2))}</pre>${isOwner() ? `<div class="srow"><div><b>Try it</b><span>Send a test WhatsApp message through the server. It is sealed the moment it arrives, then opened on your device.</span></div><button class="ghost sm" data-act="testMsg" ${m.sent ? 'disabled' : ''}>${m.sent ? 'Sent ✓' : 'Send test'}</button></div>` : ''}` : '<p class="sub"><span class="spin"></span> Asking the server…</p>', `<button class="btn" style="flex:1" data-act="closeModal" data-x="1">Close</button>`, 640); }
   return null;
 }
@@ -3055,7 +3115,7 @@ Object.assign(ACT, {
     const T0 = HELPT.find(x => x[0] === h.topic);
     if (!liveHelp()) { h.list.unshift({id:'C-SAMPLE-' + (h.list.length + 1), topic:h.topic, topicText:T0[1], text, status:'open', at:Date.now(), replies:[]}); Object.assign(h, {topic:null, text:'', call:false}); soft(); toast('Sent (sample) — in your real account this reaches Cliently support'); return; }
     h.busy = true; soft();
-    Cl.complaint(AUTH.token, AUTH.bizId, {topic:h.topic, text, call:h.call, phone, ver:'0.3.0', plat:/Electron/.test(navigator.userAgent) ? 'desktop' : /Android|iPhone/.test(navigator.userAgent) ? 'phone' : 'web'})
+    Cl.complaint(AUTH.token, AUTH.bizId, {topic:h.topic, text, call:h.call, phone, ver:APP_VERSION, plat:/Electron/.test(navigator.userAgent) ? 'desktop' : /Android|iPhone/.test(navigator.userAgent) ? 'phone' : 'web'})
       .then(r => { h.list.unshift({id:r.id, topic:h.topic, topicText:T0[1], text, status:'open', at:Date.now(), replies:[]}); Object.assign(h, {topic:null, text:'', call:false, busy:false}); soft(); toast(`Sent — complaint ${esc(r.id)}. We’ll reply here${phone ? ' and call you' : ''}.`); })
       .catch(e => { h.busy = false; soft(); toast(e.message || 'Could not send — check your internet and try again'); }); }
 });
@@ -3292,10 +3352,11 @@ binClean && setTimeout(() => { try { binClean(); } catch (e) {} }, 3000);
 /* cleaned ON THE PHONE before sending: anything in quotes, numbers, emails, ids and non-English letters are removed,
    so a name or amount inside an error message never leaves the device */
 const BUGWORDS = /^(Error|TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError|AggregateError|DOMException|AbortError|NotAllowedError|NotFoundError|NotReadableError|NotSupportedError|SecurityError|QuotaExceededError|InvalidStateError|NetworkError|OperationError|DataError|TimeoutError|FirebaseError|Firebase|Cannot|Failed|Uncaught|Unexpected|Invalid|Maximum|Load|Script|JSON|Object|Function|Promise|Request|Response|Network|Permission|Missing|The|This|An|A|No|Not)$/;
+const LOWWORDS = /^(is|not|a|an|the|of|to|in|on|at|for|from|with|by|be|was|were|has|have|had|no|or|and|undefined|null|function|object|property|properties|reading|read|setting|set|defined|found|failed|failure|load|loading|fetch|network|error|timeout|timed|out|request|response|status|code|permission|denied|unauthenticated|unavailable|internal|deadline|exceeded|resource|exhausted|quota|aborted|abort|cannot|can|could|unexpected|token|end|input|json|parse|invalid|missing|call|calls|stack|size|maximum|range|offline|internet|connection|refused|reset|closed|blocked|script|module|import|export|chunk|dynamically|imported|fetching|reject|rejected|promise|unhandled|rejection|iterable|constructor|length|array|string|number|value|values|key|keys|type|types|argument|arguments|expected|got|instead|while|after|before|this|that|it|its|than|more|less|data|state|storage|indexeddb|transaction|version|upgrade|crypto|subtle|decrypt|encrypt|operation|specific|reason|unknown|app|page|view|render|click|button|field|form|modal|drawer|sync|save|saved|inbox|cloud|server|device|browser)$/i;
 const bugScrub = m => String(m || '').replace(/(["'`‘’“”]).*?\1/g, '…').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email]').replace(/#?[A-Za-z]*-?\d[\w-]*/g, '#').replace(/[^\x20-\x7E]/g, '')
-  .replace(/\b[A-Z][A-Za-z]*\b/g, w => BUGWORDS.test(w) ? w : 'X')   /* capitalised words could be names — only known error words stay */
+  .replace(/[A-Za-z_$][\w$]*/g, w => BUGWORDS.test(w) || LOWWORDS.test(w) ? w : /^[A-Z]/.test(w) ? 'X' : 'x')   /* any word could be a name (any case, snake_case, camelCase) — only known error words stay; same rule as the server */
   .replace(/\s+/g, ' ').trim().slice(0, 160);
-let bugN = 0; const bugSend = (kind, msg, where) => { try { if (typeof AUTH === 'undefined' || !AUTH || !Cl.bugReport || ++bugN > 5) return; Cl.bugReport({kind, msg:bugScrub(msg), where:String(where || '').replace(/^.*\//, '').slice(0, 100), ver:'0.3.0', plat:/Electron/.test(navigator.userAgent) ? 'desktop' : /Android|iPhone/.test(navigator.userAgent) ? 'phone' : 'web'}).catch(() => {}); } catch (e) {} };
+let bugN = 0; const bugSend = (kind, msg, where) => { try { if (typeof AUTH === 'undefined' || !AUTH || !Cl.bugReport || ++bugN > 5) return; Cl.bugReport({kind, msg:bugScrub(msg), where:String(where || '').replace(/^.*\//, '').slice(0, 100), ver:APP_VERSION, plat:/Electron/.test(navigator.userAgent) ? 'desktop' : /Android|iPhone/.test(navigator.userAgent) ? 'phone' : 'web'}).catch(() => {}); } catch (e) {} };
 window.addEventListener('error', e => bugSend('js', e.message, (e.filename || '') + ':' + (e.lineno || 0)));
 window.addEventListener('unhandledrejection', e => bugSend('promise', e.reason && (e.reason.code || e.reason.message || e.reason), ''));
 start({});

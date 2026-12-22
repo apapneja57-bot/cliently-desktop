@@ -58,7 +58,7 @@ app.whenReady().then(() => {
     const file = path.normalize(path.join(WEB, rel));
     if (!file.startsWith(WEB + path.sep)) return new Response('Not found', {status:404});
     return net.fetch(pathToFileURL(file).toString()).then(r => new Response(r.body, {status:r.status, headers:{'content-type':r.headers.get('content-type') || 'application/octet-stream',
-      'content-security-policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"}}));
+      'content-security-policy':"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"}}));
   });
   /* no camera/mic/location/etc. — only notifications and copying */
   /* permissions only for the Cliently app page itself (staff check-in location, reminders, copy) — never for any other page */
